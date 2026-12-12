@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import json
 from datetime import timezone
 from pathlib import Path
@@ -12,7 +12,7 @@ LAKE = Path("/lake")
 NEW_YORK = ZoneInfo("America/New_York")
 
 
-def load_dimensions(cursor, month):
+def load_dimensions(cursor, month, weather_hash):
     pointer = json.loads(
         (LAKE / "bronze/zones/published.json").read_text()
     )
@@ -60,8 +60,16 @@ def load_dimensions(cursor, month):
         (LAKE / "silver/weather" / f"source_month={month}")
         .glob("build=*/weather.parquet")
     )
+    import json
+
+    weather_files = [
+        path for path in weather_files
+        if json.loads((path.parent / "manifest.json").read_text())[
+            "source_hash"
+        ] == weather_hash
+    ]
     if len(weather_files) != 1:
-        raise ValueError("Expected one Silver weather version")
+        raise ValueError("Expected one Silver build for selected weather hash")
     weather = pq.read_table(weather_files[0]).to_pylist()
     hour_values = []
     for record in weather:

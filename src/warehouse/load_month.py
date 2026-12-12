@@ -153,7 +153,7 @@ def load(month):
                         "SELECT pg_advisory_xact_lock(hashtext(%s))",
                         ("taxi-" + month,),
                     )
-                    zones, _ = load_dimensions(cursor, month)
+                    zones, _ = load_dimensions(cursor, month, selected_hash)
                     cursor.execute(
                         "CREATE TEMP TABLE stage_trip "
                         "(LIKE dwh.fact_trip INCLUDING DEFAULTS) ON COMMIT DROP"
