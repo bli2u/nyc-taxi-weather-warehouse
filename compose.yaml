@@ -115,6 +115,9 @@ services:
 
   toolbox:
     <<: *airflow-common
+    environment:
+      <<: *airflow-environment
+      WAREHOUSE_DB_PASSWORD: ${WAREHOUSE_DB_PASSWORD}
     entrypoint: /bin/bash
     command: -c 'sleep infinity'
     profiles: ["tools"]
