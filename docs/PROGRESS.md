@@ -38,7 +38,7 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 | CP-04 | Complete | Warehouse published 2,964,550 trips and 744 hours |
 | CP-05 | Complete | Zone-hour grid, weather comparison, production fixture |
 | CP-06 | In progress | Three DAGs and CLI runs passed; scheduled run pending |
-| CP-07 | In progress | January published; February Silver passed, warehouse pending |
+| CP-07 | In progress | January and February published; March pending |
 | CP-08 | Pending | Recovery and force-rebuild tests |
 | CP-09 | Pending | Performance benchmarks |
 | CP-10 | Pending | Metabase dashboard and map |
@@ -67,3 +67,10 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 - February raw: 3,007,526 trips. Silver: 3,007,504 accepted, 22 quarantined.
 - February weather: 696 unique hours; SILVER_CHECK=PASS.
 - February warehouse publication and March are pending.
+
+## CP-07 February publication
+- Raw: 3,007,526 trips; accepted: 3,007,504; quarantined: 22.
+- Warehouse: 3,007,504 trips, 696 weather hours.
+- Signed total amount: 80,073,049.72.
+- February load completed successfully after aggregating trips before the zone-hour grid.
+- March publication remains pending.
