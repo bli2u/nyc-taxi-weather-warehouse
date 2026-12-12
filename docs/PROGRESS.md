@@ -38,14 +38,14 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 | CP-04 | Complete | Warehouse published 2,964,550 trips and 744 hours |
 | CP-05 | Complete | Zone-hour grid, weather comparison, production fixture |
 | CP-06 | In progress | Three DAGs and CLI runs passed; scheduled run pending |
-| CP-07 | In progress | January and February published; March pending |
+| CP-07 | Complete | Three months published and warehouse audit passed |
 | CP-08 | Pending | Recovery and force-rebuild tests |
 | CP-09 | Pending | Performance benchmarks |
 | CP-10 | Pending | Metabase dashboard and map |
 | CP-11 | Pending | Clean clone and CI |
 | CP-12 | Pending | Final GitHub release |
 
-**Progress: 6 of 13 complete; 7 remaining.**
+**Progress: 7 of 13 complete; 6 remaining.**
 <!-- CP_STATUS_END -->
 
 ## CP-05 acceptance
@@ -74,3 +74,12 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 - Signed total amount: 80,073,049.72.
 - February load completed successfully after aggregating trips before the zone-hour grid.
 - March publication remains pending.
+
+## CP-07 acceptance
+- Published months: January, February, March 2024.
+- Accepted trips: 9,554,539; quarantined trips: 239.
+- Weather hours: 2,183 (744 + 696 + 743).
+- March: 3,582,485 accepted trips, 143 quarantined, 743 weather hours.
+- March signed total amount: 97,158,083.37.
+- Warehouse audit DAG: success across all published months.
+- March staging used a separate temporary tablespace on /tmp.
