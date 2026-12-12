@@ -17,15 +17,23 @@ WHERE site_key='central_park' [[AND source_month={{month}}]];
 SELECT sum(rain_mm) AS city_rain_mm FROM dwh.fact_weather_hour
 WHERE site_key='central_park' [[AND source_month={{month}}]];
 
--- Hourly Taxi Demand (Line)
-WITH all_zones AS (
- SELECT source_month,hour_start_utc,trip_count FROM mart.zone_hour_demand
- UNION ALL
- SELECT source_month,hour_start_utc,trip_count FROM mart.unmapped_zone_hour
+-- Hourly Taxi Demand (two axes: trips left, rain_mm right)
+WITH trips_by_hour AS (
+    SELECT source_month,hour_start_utc,sum(trip_count) AS trips
+    FROM (
+        SELECT source_month,hour_start_utc,trip_count FROM mart.zone_hour_demand
+        UNION ALL
+        SELECT source_month,hour_start_utc,trip_count FROM mart.unmapped_zone_hour
+    ) t
+    GROUP BY source_month,hour_start_utc
 )
-SELECT hour_start_utc,sum(trip_count) AS trips FROM all_zones
-WHERE true [[AND source_month={{month}}]]
-GROUP BY hour_start_utc ORDER BY hour_start_utc;
+SELECT w.hour_start_utc,coalesce(t.trips,0) AS trips,w.rain_mm
+FROM dwh.fact_weather_hour w
+LEFT JOIN trips_by_hour t
+ ON t.source_month=w.source_month AND t.hour_start_utc=w.hour_start_utc
+WHERE w.site_key='central_park'
+[[AND w.source_month={{month}}]]
+ORDER BY w.hour_start_utc;
 
 -- Wet vs Dry — Hourly Demand (Table)
 SELECT z.zone_name,c.iso_weekday,c.local_hour,c.wet_hours,c.dry_hours,
