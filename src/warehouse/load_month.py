@@ -222,6 +222,9 @@ def load(month):
                     ):
                         raise ValueError("Warehouse reconciliation failed")
 
+                    cursor.execute(
+                        "SELECT mart.refresh_month(%s)", (month_date,)
+                    )
                     inputs = [
                         (
                             "taxi_yellow", taxi_raw["sha256"], month_date,
