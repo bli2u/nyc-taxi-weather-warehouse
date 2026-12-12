@@ -15,6 +15,7 @@ x-airflow-common: &airflow-common
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: airflow:admin
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/auth/passwords.json
     SPARK_LOCAL_IP: 127.0.0.1
+    PYTHONPATH: /opt/airflow/geo-deps
     WAREHOUSE_DB_PASSWORD: ${WAREHOUSE_DB_PASSWORD}
   volumes: &airflow-volumes
     - ./dags:/opt/airflow/dags
@@ -22,6 +23,8 @@ x-airflow-common: &airflow-common
     - ./config:/opt/airflow/project-config:ro
     - ./.runtime/logs:/opt/airflow/logs
     - ./.runtime/lake:/lake
+    - ./.runtime/geo-deps:/opt/airflow/geo-deps
+    - ./.runtime/maps:/maps
     - airflow_auth:/opt/airflow/auth
   depends_on:
     postgres:
