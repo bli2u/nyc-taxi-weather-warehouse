@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: warehouse_user
+      POSTGRES_PASSWORD: ${WAREHOUSE_DB_PASSWORD}
+      POSTGRES_DB: warehouse_recovery
+    volumes:
+      - recovery_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warehouse_user -d warehouse_recovery"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  toolbox:
+    image: nyc-taxi-airflow:3.1.5
+    user: "0:0"
+    environment:
+      WAREHOUSE_DB_PASSWORD: ${WAREHOUSE_DB_PASSWORD}
+    volumes:
+      - ./src:/opt/airflow/src:ro
+      - ./tests:/opt/airflow/tests:ro
+      - /tmp/nyctaxi-recovery-isolated:/recovery
+    entrypoint: python
+
+volumes:
+  recovery_data:

@@ -82,3 +82,10 @@ CP-08: استكمال اختبار المصدر المتأخر والعزل عل
 ## CP-08 recovery results
 - Isolated loader fixture: RECOVERY=PASS.
 - Idempotent force rebuild, rollback, weather validation, post-commit retry, and concurrent writers: PASS.
+
+## CP-08 independent volume
+- Separate Docker project: nyctaxi-recovery.
+- Separate PostgreSQL volume: nyctaxi-recovery_recovery_data.
+- Idempotent force rebuild, rollback and weather validation: PASS.
+- Post-commit retry, stale replacement and concurrent writers: PASS.
+- Remaining: delayed-source waiting_source and successful retry after arrival.
