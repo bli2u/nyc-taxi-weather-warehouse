@@ -1,0 +1,14 @@
+CPUs=2 MemoryBytes=8327024640
+                                                       version                                                        
+----------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+ mart_size 
+-----------
+ 83 MB
+(1 row)
+
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop4       32G   28G  2.0G  94% /workspaces
+/dev/sdb1        44G  3.9G   38G  10% /tmp

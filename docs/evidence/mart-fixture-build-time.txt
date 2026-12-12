@@ -1,0 +1,7 @@
+Timing is on.
+ refresh_month 
+---------------
+ 
+(1 row)
+
+Time: 24.230 ms
