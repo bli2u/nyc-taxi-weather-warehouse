@@ -36,12 +36,29 @@ if [[ ! -f .runtime/maps/zones.geojson ]]; then
   printf '{"type":"FeatureCollection","features":[]}\n' > .runtime/maps/zones.geojson
 fi
 
+# The staging tablespace lives on the Codespace's separate /tmp disk.
+# Restore its directory before PostgreSQL starts after a restart.
+sudo install -d -o 999 -g 999 -m 700 /tmp/nyctaxi-stage
+
 docker compose config --quiet
 if ! docker image inspect nyc-taxi-airflow:3.1.5 >/dev/null 2>&1; then
   docker compose build airflow-init
 fi
 
 docker compose up -d postgres maps
+for attempt in $(seq 1 30); do
+  if docker compose exec -T postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
+    break
+  fi
+  if [[ "$attempt" -eq 30 ]]; then
+    echo 'Postgres did not become ready' >&2
+    exit 1
+  fi
+  sleep 2
+done
+if [[ -z "$(docker compose exec -T postgres psql -U postgres -d postgres -Atc "SELECT 1 FROM pg_tablespace WHERE spcname='taxi_temp'")" ]]; then
+  docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c "CREATE TABLESPACE taxi_temp OWNER warehouse_user LOCATION '/pg-temp';"
+fi
 if [[ ! -f .runtime/geo-deps/shapefile.py ]]; then
   bash scripts/install-geo-deps.sh
 fi
