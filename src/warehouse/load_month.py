@@ -74,7 +74,24 @@ def stage_trips(cursor, folder, month):
 
 def load(month):
     month_date = date.fromisoformat(month + "-01")
-    folder, trip_manifest = silver_input(month)
+    try:
+        folder, trip_manifest = silver_input(month)
+    except FileNotFoundError as exc:
+        with psycopg2.connect(
+            host="postgres",
+            dbname=os.environ.get("WAREHOUSE_DB_NAME", "warehouse"),
+            user="warehouse_user",
+            password=os.environ["WAREHOUSE_DB_PASSWORD"],
+        ) as waiting_connection:
+            with waiting_connection.cursor() as waiting_cursor:
+                waiting_cursor.execute(
+                    "INSERT INTO ops.pipeline_run "
+                    "(run_id,source_month,build_id,status,finished_at,error_message) "
+                    "VALUES (%s,%s,%s,'waiting_source',now(),%s)",
+                    (str(uuid.uuid4()), month_date, "pending_source", str(exc)[:1000]),
+                )
+        print(f"WAITING_SOURCE={month}", flush=True)
+        raise
     weather_files = list(
         (LAKE / "silver/weather" / f"source_month={month}")
         .glob("build=*/weather.parquet")

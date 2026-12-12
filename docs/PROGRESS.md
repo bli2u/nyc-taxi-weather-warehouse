@@ -39,13 +39,13 @@ CP-08: استكمال اختبار المصدر المتأخر والعزل عل
 | CP-05 | Complete | Zone-hour grid, weather comparison, production fixture |
 | CP-06 | In progress | Three DAGs and CLI runs passed; scheduled run pending |
 | CP-07 | Complete | Three months published and warehouse audit passed |
-| CP-08 | In progress | Isolated loader recovery fixture prepared; runtime results pending |
+| CP-08 | Complete | Recovery, concurrent publication, independent volume and delayed source passed |
 | CP-09 | Pending | Performance benchmarks |
 | CP-10 | Pending | Metabase dashboard and map |
 | CP-11 | Pending | Clean clone and CI |
 | CP-12 | Pending | Final GitHub release |
 
-**Progress: 7 of 13 complete; 6 remaining.**
+**Progress: 8 of 13 complete; 5 remaining.**
 <!-- CP_STATUS_END -->
 
 ## CP-05 acceptance
@@ -89,3 +89,7 @@ CP-08: استكمال اختبار المصدر المتأخر والعزل عل
 - Idempotent force rebuild, rollback and weather validation: PASS.
 - Post-commit retry, stale replacement and concurrent writers: PASS.
 - Remaining: delayed-source waiting_source and successful retry after arrival.
+
+## CP-08 acceptance
+- Recovery fixture and independent PostgreSQL volume: PASS.
+- Delayed source recorded as waiting_source; arrival, publication and retry: PASS.

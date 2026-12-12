@@ -210,5 +210,33 @@ def main():
     print("RECOVERY_CONCURRENT=PASS", flush=True)
 
 
+def delayed_source():
+    lake = fixture("foxtrot", "30.00")
+    pointer = lake / f"silver/trips/source_month={MONTH}/published.json"
+    saved = pointer.read_bytes()
+    before = state()
+    pointer.unlink()
+    try:
+        require(run(lake), False, "WAITING_SOURCE=2024-01")
+        assert state() == before
+        with connection() as db, db.cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM ops.pipeline_run "
+                "WHERE source_month=%s AND status='waiting_source' "
+                "AND error_message LIKE '%%published.json%%'", (DATE,),
+            )
+            assert cursor.fetchone()[0] >= 1
+    finally:
+        pointer.write_bytes(saved)
+    require(run(lake, before[0]), True, "PUBLISHED_MONTH=2024-01")
+    assert state()[1:] == ("foxtrot", 2, Decimal("60.00"), 2, Decimal("60.00"))
+    published = state()
+    require(run(lake), True, "ALREADY_PUBLISHED=2024-01")
+    assert state() == published
+    print("RECOVERY_DELAYED_SOURCE=PASS", flush=True)
+
+
+
 if __name__ == "__main__":
     main()
+    delayed_source()
