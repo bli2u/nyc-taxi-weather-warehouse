@@ -149,6 +149,7 @@ def load(month):
             with connection:
                 with connection.cursor() as cursor:
                     cursor.execute("SET LOCAL TIME ZONE 'UTC'")
+                    cursor.execute("SET LOCAL temp_tablespaces = taxi_temp")
                     cursor.execute(
                         "SELECT pg_advisory_xact_lock(hashtext(%s))",
                         ("taxi-" + month,),

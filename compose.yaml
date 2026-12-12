@@ -44,6 +44,7 @@ services:
       WAREHOUSE_DB_PASSWORD: ${WAREHOUSE_DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - /tmp/nyctaxi-stage:/pg-temp
       - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d postgres"]
