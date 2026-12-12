@@ -60,7 +60,6 @@ def load_dimensions(cursor, month, weather_hash):
         (LAKE / "silver/weather" / f"source_month={month}")
         .glob("build=*/weather.parquet")
     )
-    import json
 
     weather_files = [
         path for path in weather_files
