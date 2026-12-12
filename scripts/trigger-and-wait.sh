@@ -2,7 +2,8 @@
 set -euo pipefail
 
 dag_id="${1:?DAG ID required}"
-conf="${2:-{}}"
+conf="${2-}"
+[[ -n "$conf" ]] || conf='{}'
 case "$dag_id" in
   taxi_zone_reference|taxi_weather_monthly|taxi_warehouse_audit) ;;
   *) echo "Unsupported DAG: $dag_id" >&2; exit 2 ;;
