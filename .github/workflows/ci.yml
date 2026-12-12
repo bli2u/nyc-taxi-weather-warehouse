@@ -1,0 +1,38 @@
+name: Project checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check shell syntax
+        run: bash -n scripts/*.sh
+
+      - name: Build project image
+        run: docker build -f docker/Dockerfile.airflow -t nyctaxi-ci .
+
+      - name: Python syntax and unit tests
+        run: |
+          docker run --rm --entrypoint bash \
+            -v "$PWD:/opt/airflow/project" \
+            -w /opt/airflow/project \
+            nyctaxi-ci -c 'python -m compileall -q src dags tests && bash scripts/test.sh unit'
+
+      - name: Import project DAGs
+        run: |
+          docker run --rm --entrypoint python \
+            -e AIRFLOW__CORE__LOAD_EXAMPLES=false \
+            -e SCHEDULE_ENABLED=false \
+            -v "$PWD/dags:/opt/airflow/dags:ro" \
+            -v "$PWD/tests:/opt/airflow/project-tests:ro" \
+            nyctaxi-ci /opt/airflow/project-tests/check_dag_imports.py

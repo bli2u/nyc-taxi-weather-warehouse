@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 case "${1:-}" in
+  unit)
+    python -m unittest discover -s tests -p 'test_*.py' -v
+    ;;
   recovery)
     db=warehouse_recovery
     fixture_dir=/tmp/nyctaxi-recovery
@@ -21,7 +24,7 @@ case "${1:-}" in
     echo "Fixture database: $db; fixture files: $fixture_dir"
     ;;
   *)
-    echo "Usage: bash scripts/test.sh recovery" >&2
+    echo "Usage: bash scripts/test.sh unit|recovery" >&2
     exit 2
     ;;
 esac
