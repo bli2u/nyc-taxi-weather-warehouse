@@ -1,0 +1,14 @@
+project:
+  name: nyc-taxi-weather-warehouse
+  timezone: America/New_York
+  supported_months:
+    from: "2024-01"
+    to: "2024-03"
+  weather_site:
+    name: central_park
+    latitude: 40.7812
+    longitude: -73.9665
+
+processing:
+  spark_master: "local[2]"
+  max_concurrent_spark_jobs: 1
