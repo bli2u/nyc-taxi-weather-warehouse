@@ -1,0 +1,328 @@
+ROUND=0 (0=warmup)
+SOURCE=fact
+SET
+                                                                                QUERY PLAN                                                                                
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=106533.99..106587.16 rows=200 width=44) (actual time=35344.930..35508.695 rows=3 loops=1)
+   Group Key: fact_trip.pickup_zone_key
+   Buffers: shared hit=14 read=84702
+   ->  Gather Merge  (cost=106533.99..106580.66 rows=400 width=44) (actual time=35344.903..35508.664 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=14 read=84702
+         ->  Sort  (cost=105533.97..105534.47 rows=200 width=44) (actual time=35265.638..35265.639 rows=3 loops=3)
+               Sort Key: fact_trip.pickup_zone_key
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=14 read=84702
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=105523.82..105526.32 rows=200 width=44) (actual time=35265.606..35265.610 rows=3 loops=3)
+                     Group Key: fact_trip.pickup_zone_key
+                     Batches: 1  Memory Usage: 40kB
+                     Buffers: shared read=84702
+                     Worker 0:  Batches: 1  Memory Usage: 40kB
+                     Worker 1:  Batches: 1  Memory Usage: 40kB
+                     ->  Parallel Seq Scan on fact_trip_2024_01 fact_trip  (cost=0.00..104774.61 rows=99895 width=10) (actual time=466.414..35228.781 rows=78355 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 909828
+                           Buffers: shared read=84702
+ Planning:
+   Buffers: shared hit=232 read=40
+ Planning Time: 290.508 ms
+ JIT:
+   Functions: 27
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 2.645 ms, Inlining 0.000 ms, Optimization 94.395 ms, Emission 1213.026 ms, Total 1310.066 ms
+ Execution Time: 42174.182 ms
+(31 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
+SOURCE=mart
+SET
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=11672.48..11756.82 rows=263 width=68) (actual time=4345.886..4346.817 rows=3 loops=1)
+   Group Key: pickup_zone_key
+   Buffers: shared hit=72 read=6740
+   ->  Gather Merge  (cost=11672.48..11746.30 rows=526 width=68) (actual time=4345.802..4346.796 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=72 read=6740
+         ->  Partial GroupAggregate  (cost=10672.45..10685.57 rows=263 width=68) (actual time=4341.584..4341.748 rows=3 loops=3)
+               Group Key: pickup_zone_key
+               Buffers: shared hit=72 read=6740
+               ->  Sort  (cost=10672.45..10674.74 rows=917 width=16) (actual time=4341.483..4341.543 rows=744 loops=3)
+                     Sort Key: pickup_zone_key
+                     Sort Method: quicksort  Memory: 64kB
+                     Buffers: shared hit=72 read=6740
+                     Worker 0:  Sort Method: quicksort  Memory: 61kB
+                     Worker 1:  Sort Method: quicksort  Memory: 60kB
+                     ->  Parallel Seq Scan on zone_hour_demand  (cost=0.00..10627.33 rows=917 width=16) (actual time=747.977..4340.881 rows=744 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 190632
+                           Buffers: shared read=6740
+ Planning:
+   Buffers: shared hit=139 read=4 dirtied=1
+ Planning Time: 183.251 ms
+ Execution Time: 4346.935 ms
+(24 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
+ROUND=1 (0=warmup)
+SOURCE=fact
+SET
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=106533.99..106587.16 rows=200 width=44) (actual time=3409.969..3413.011 rows=3 loops=1)
+   Group Key: fact_trip.pickup_zone_key
+   Buffers: shared hit=206 read=84510
+   ->  Gather Merge  (cost=106533.99..106580.66 rows=400 width=44) (actual time=3409.950..3412.988 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=206 read=84510
+         ->  Sort  (cost=105533.97..105534.47 rows=200 width=44) (actual time=3358.688..3358.689 rows=3 loops=3)
+               Sort Key: fact_trip.pickup_zone_key
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=206 read=84510
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=105523.82..105526.32 rows=200 width=44) (actual time=3358.628..3358.653 rows=3 loops=3)
+                     Group Key: fact_trip.pickup_zone_key
+                     Batches: 1  Memory Usage: 40kB
+                     Buffers: shared hit=192 read=84510
+                     Worker 0:  Batches: 1  Memory Usage: 40kB
+                     Worker 1:  Batches: 1  Memory Usage: 40kB
+                     ->  Parallel Seq Scan on fact_trip_2024_01 fact_trip  (cost=0.00..104774.61 rows=99895 width=10) (actual time=20.425..3325.056 rows=78355 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 909828
+                           Buffers: shared hit=192 read=84510
+ Planning:
+   Buffers: shared hit=277
+ Planning Time: 0.737 ms
+ JIT:
+   Functions: 27
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 7.969 ms, Inlining 0.000 ms, Optimization 1.861 ms, Emission 55.279 ms, Total 65.109 ms
+ Execution Time: 3428.479 ms
+(31 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
+SOURCE=mart
+SET
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=11672.48..11756.82 rows=263 width=68) (actual time=208.823..210.955 rows=3 loops=1)
+   Group Key: pickup_zone_key
+   Buffers: shared hit=264 read=6548
+   ->  Gather Merge  (cost=11672.48..11746.30 rows=526 width=68) (actual time=208.723..210.927 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=264 read=6548
+         ->  Partial GroupAggregate  (cost=10672.45..10685.57 rows=263 width=68) (actual time=203.448..203.612 rows=3 loops=3)
+               Group Key: pickup_zone_key
+               Buffers: shared hit=264 read=6548
+               ->  Sort  (cost=10672.45..10674.74 rows=917 width=16) (actual time=203.348..203.408 rows=744 loops=3)
+                     Sort Key: pickup_zone_key
+                     Sort Method: quicksort  Memory: 60kB
+                     Buffers: shared hit=264 read=6548
+                     Worker 0:  Sort Method: quicksort  Memory: 60kB
+                     Worker 1:  Sort Method: quicksort  Memory: 64kB
+                     ->  Parallel Seq Scan on zone_hour_demand  (cost=0.00..10627.33 rows=917 width=16) (actual time=39.922..202.859 rows=744 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 190632
+                           Buffers: shared hit=192 read=6548
+ Planning:
+   Buffers: shared hit=143
+ Planning Time: 0.369 ms
+ Execution Time: 211.012 ms
+(24 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
+ROUND=2 (0=warmup)
+SOURCE=fact
+SET
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=106533.99..106587.16 rows=200 width=44) (actual time=3421.907..3425.094 rows=3 loops=1)
+   Group Key: fact_trip.pickup_zone_key
+   Buffers: shared hit=398 read=84318
+   ->  Gather Merge  (cost=106533.99..106580.66 rows=400 width=44) (actual time=3421.873..3425.056 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=398 read=84318
+         ->  Sort  (cost=105533.97..105534.47 rows=200 width=44) (actual time=3377.252..3377.253 rows=3 loops=3)
+               Sort Key: fact_trip.pickup_zone_key
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=398 read=84318
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=105523.82..105526.32 rows=200 width=44) (actual time=3377.205..3377.208 rows=3 loops=3)
+                     Group Key: fact_trip.pickup_zone_key
+                     Batches: 1  Memory Usage: 40kB
+                     Buffers: shared hit=384 read=84318
+                     Worker 0:  Batches: 1  Memory Usage: 40kB
+                     Worker 1:  Batches: 1  Memory Usage: 40kB
+                     ->  Parallel Seq Scan on fact_trip_2024_01 fact_trip  (cost=0.00..104774.61 rows=99895 width=10) (actual time=16.875..3341.464 rows=78355 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 909828
+                           Buffers: shared hit=384 read=84318
+ Planning:
+   Buffers: shared hit=277
+ Planning Time: 0.620 ms
+ JIT:
+   Functions: 27
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 6.388 ms, Inlining 0.000 ms, Optimization 1.419 ms, Emission 46.486 ms, Total 54.293 ms
+ Execution Time: 3440.821 ms
+(31 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
+SOURCE=mart
+SET
+                                                                     QUERY PLAN                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=11672.48..11756.82 rows=263 width=68) (actual time=45.531..46.862 rows=3 loops=1)
+   Group Key: pickup_zone_key
+   Buffers: shared hit=456 read=6356
+   ->  Gather Merge  (cost=11672.48..11746.30 rows=526 width=68) (actual time=45.469..46.842 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=456 read=6356
+         ->  Partial GroupAggregate  (cost=10672.45..10685.57 rows=263 width=68) (actual time=40.761..40.912 rows=3 loops=3)
+               Group Key: pickup_zone_key
+               Buffers: shared hit=456 read=6356
+               ->  Sort  (cost=10672.45..10674.74 rows=917 width=16) (actual time=40.660..40.717 rows=744 loops=3)
+                     Sort Key: pickup_zone_key
+                     Sort Method: quicksort  Memory: 50kB
+                     Buffers: shared hit=456 read=6356
+                     Worker 0:  Sort Method: quicksort  Memory: 105kB
+                     Worker 1:  Sort Method: quicksort  Memory: 53kB
+                     ->  Parallel Seq Scan on zone_hour_demand  (cost=0.00..10627.33 rows=917 width=16) (actual time=8.481..40.360 rows=744 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 190632
+                           Buffers: shared hit=384 read=6356
+ Planning:
+   Buffers: shared hit=143
+ Planning Time: 0.349 ms
+ Execution Time: 46.921 ms
+(24 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
+ROUND=3 (0=warmup)
+SOURCE=fact
+SET
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=106533.99..106587.16 rows=200 width=44) (actual time=3216.984..3220.245 rows=3 loops=1)
+   Group Key: fact_trip.pickup_zone_key
+   Buffers: shared hit=590 read=84126
+   ->  Gather Merge  (cost=106533.99..106580.66 rows=400 width=44) (actual time=3216.950..3220.206 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=590 read=84126
+         ->  Sort  (cost=105533.97..105534.47 rows=200 width=44) (actual time=3190.694..3190.695 rows=3 loops=3)
+               Sort Key: fact_trip.pickup_zone_key
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=590 read=84126
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=105523.82..105526.32 rows=200 width=44) (actual time=3190.647..3190.650 rows=3 loops=3)
+                     Group Key: fact_trip.pickup_zone_key
+                     Batches: 1  Memory Usage: 40kB
+                     Buffers: shared hit=576 read=84126
+                     Worker 0:  Batches: 1  Memory Usage: 40kB
+                     Worker 1:  Batches: 1  Memory Usage: 40kB
+                     ->  Parallel Seq Scan on fact_trip_2024_01 fact_trip  (cost=0.00..104774.61 rows=99895 width=10) (actual time=17.663..3157.853 rows=78355 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 909828
+                           Buffers: shared hit=576 read=84126
+ Planning:
+   Buffers: shared hit=277
+ Planning Time: 0.589 ms
+ JIT:
+   Functions: 27
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 2.274 ms, Inlining 0.000 ms, Optimization 1.447 ms, Emission 38.563 ms, Total 42.285 ms
+ Execution Time: 3235.484 ms
+(31 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
+SOURCE=mart
+SET
+                                                                     QUERY PLAN                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=11672.48..11756.82 rows=263 width=68) (actual time=47.579..47.725 rows=3 loops=1)
+   Group Key: pickup_zone_key
+   Buffers: shared hit=648 read=6164
+   ->  Gather Merge  (cost=11672.48..11746.30 rows=526 width=68) (actual time=47.476..47.699 rows=9 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=648 read=6164
+         ->  Partial GroupAggregate  (cost=10672.45..10685.57 rows=263 width=68) (actual time=41.328..41.452 rows=3 loops=3)
+               Group Key: pickup_zone_key
+               Buffers: shared hit=648 read=6164
+               ->  Sort  (cost=10672.45..10674.74 rows=917 width=16) (actual time=41.232..41.281 rows=744 loops=3)
+                     Sort Key: pickup_zone_key
+                     Sort Method: quicksort  Memory: 102kB
+                     Buffers: shared hit=648 read=6164
+                     Worker 0:  Sort Method: quicksort  Memory: 53kB
+                     Worker 1:  Sort Method: quicksort  Memory: 53kB
+                     ->  Parallel Seq Scan on zone_hour_demand  (cost=0.00..10627.33 rows=917 width=16) (actual time=8.415..40.236 rows=744 loops=3)
+                           Filter: ((source_month = '2024-01-01'::date) AND (pickup_zone_key = ANY ('{1,132,138}'::integer[])))
+                           Rows Removed by Filter: 190632
+                           Buffers: shared hit=576 read=6164
+ Planning:
+   Buffers: shared hit=143
+ Planning Time: 0.368 ms
+ Execution Time: 47.779 ms
+(24 rows)
+
+ pickup_zone_key | trips  | signed_total 
+-----------------+--------+--------------
+               1 |    295 |     30738.03
+             132 | 145240 |  11121928.53
+             138 |  89530 |   5820806.53
+(3 rows)
+
