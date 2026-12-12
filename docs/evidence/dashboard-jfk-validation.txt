@@ -1,0 +1,7 @@
+ weather_class | trips  | avg_fare_usd | avg_duration_minutes 
+---------------+--------+--------------+----------------------
+ dry           | 115855 |        62.51 |                36.99
+ other_precip  |   6264 |        64.05 |                42.07
+ wet           |  23121 |        61.79 |                35.90
+(3 rows)
+
