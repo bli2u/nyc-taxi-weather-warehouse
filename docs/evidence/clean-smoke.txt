@@ -1,0 +1,94 @@
+ Container nyctaxi_smoke_review-postgres-1 Starting 
+ Container nyctaxi_smoke_review-postgres-1 Started 
+ Container nyctaxi_smoke_review-postgres-1 Waiting 
+ Container nyctaxi_smoke_review-postgres-1 Healthy 
+NOTICE:  schema "dwh" already exists, skipping
+NOTICE:  schema "ops" already exists, skipping
+NOTICE:  schema "mart" already exists, skipping
+NOTICE:  relation "schema_migration" already exists, skipping
+NOTICE:  relation "dim_zone" already exists, skipping
+NOTICE:  relation "dim_hour" already exists, skipping
+NOTICE:  relation "dim_weather_site" already exists, skipping
+NOTICE:  relation "dim_payment" already exists, skipping
+NOTICE:  relation "fact_trip" already exists, skipping
+NOTICE:  relation "fact_trip_2024_01" already exists, skipping
+NOTICE:  relation "fact_trip_2024_02" already exists, skipping
+NOTICE:  relation "fact_trip_2024_03" already exists, skipping
+NOTICE:  relation "fact_trip_pickup_hour_zone_idx" already exists, skipping
+NOTICE:  relation "fact_weather_hour" already exists, skipping
+NOTICE:  relation "fact_weather_month_idx" already exists, skipping
+NOTICE:  relation "input_file" already exists, skipping
+NOTICE:  relation "pipeline_run" already exists, skipping
+NOTICE:  relation "pipeline_run_month_idx" already exists, skipping
+NOTICE:  relation "quality_result" already exists, skipping
+NOTICE:  relation "published_month" already exists, skipping
+NOTICE:  relation "zone_hour_demand" already exists, skipping
+NOTICE:  relation "unmapped_zone_hour" already exists, skipping
+NOTICE:  column "eligible_fare_sum" of relation "zone_hour_demand" already exists, skipping
+NOTICE:  column "eligible_fare_count" of relation "zone_hour_demand" already exists, skipping
+NOTICE:  column "duration_sum_seconds" of relation "zone_hour_demand" already exists, skipping
+NOTICE:  column "duration_count" of relation "zone_hour_demand" already exists, skipping
+ Container nyctaxi_smoke_review-runner-run-36ddd3a3956e Creating 
+ Container nyctaxi_smoke_review-runner-run-36ddd3a3956e Created 
+2026-12-12T15:15:10.917499Z [info     ] Context impl SQLiteImpl.       [alembic.runtime.migration] loc=migration.py:211
+2026-12-12T15:15:10.917783Z [info     ] Will assume non-transactional DDL. [alembic.runtime.migration] loc=migration.py:214
+2026-12-12T15:15:10.918920Z [info     ] Context impl SQLiteImpl.       [alembic.runtime.migration] loc=migration.py:211
+2026-12-12T15:15:10.919059Z [info     ] Will assume non-transactional DDL. [alembic.runtime.migration] loc=migration.py:214
+2026-12-12T15:15:10.919673Z [info     ] Creating Airflow database tables from the ORM [airflow.utils.db] loc=db.py:684
+2026-12-12T15:15:10.919778Z [info     ] Creating context               [airflow.utils.db] loc=db.py:689
+2026-12-12T15:15:10.920350Z [info     ] Binding engine                 [airflow.utils.db] loc=db.py:691
+2026-12-12T15:15:10.920467Z [info     ] Pool status: NullPool          [airflow.utils.db] loc=db.py:693
+2026-12-12T15:15:10.920817Z [info     ] Creating metadata              [airflow.utils.db] loc=db.py:695
+2026-12-12T15:15:11.073547Z [info     ] Getting alembic config         [airflow.utils.db] loc=db.py:698
+2026-12-12T15:15:11.074369Z [info     ] Stamping migration head        [airflow.utils.db] loc=db.py:705
+2026-12-12T15:15:11.076993Z [info     ] Context impl SQLiteImpl.       [alembic.runtime.migration] loc=migration.py:211
+2026-12-12T15:15:11.077230Z [info     ] Will assume non-transactional DDL. [alembic.runtime.migration] loc=migration.py:214
+2026-12-12T15:15:11.139140Z [info     ] Running stamp_revision  -> cc92b33c6709 [alembic.runtime.migration] loc=migration.py:622
+2026-12-12T15:15:11.142822Z [info     ] Airflow database tables created [airflow.utils.db] loc=db.py:708
+DB: sqlite:////tmp/smoke-airflow/airflow.db
+Performing upgrade to the metadata database sqlite:////tmp/smoke-airflow/airflow.db
+Database migrating done!
+2026-12-12T15:15:13.934132Z [info     ] DAG bundles loaded: dags-folder [airflow.dag_processing.bundles.manager.DagBundlesManager] loc=manager.py:179
+2026-12-12T15:15:13.936942Z [info     ] Added new DAG bundle dags-folder to the database [airflow.dag_processing.bundles.manager.DagBundlesManager] loc=manager.py:222
+2026-12-12T15:15:13.949104Z [info     ] Filling up the DagBag from /opt/airflow/smoke-dags [airflow.models.dagbag.DagBag] loc=dagbag.py:593
+2026-12-12T15:15:13.974479Z [info     ] Sync 1 DAGs                    [airflow.serialization.serialized_objects] loc=serialized_objects.py:2942
+2026-12-12T15:15:13.983933Z [info     ] Creating ORM DAG for warehouse_fixture_smoke [airflow.dag_processing.collection] loc=collection.py:89
+2026-12-12T15:15:13.984988Z [info     ] Setting next_dagrun for warehouse_fixture_smoke to None, run_after=None [airflow.models.dag] loc=dag.py:693
+2026-12-12T15:15:14.098239Z [info     ] Created dag run.               [airflow.models.dagrun] dagrun=<DagRun warehouse_fixture_smoke @ 2026-12-12 15:15:13.743008+00:00: manual__2026-12-12T15:15:13.930444+00:00, state:running, queued_at: None. run_type: manual> loc=dagrun.py:2188
+2026-12-12T15:15:14.124882Z [info     ] [DAG TEST] starting task_id=prepare_fixture map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-12T15:15:14.125186Z [info     ] [DAG TEST] running task <TaskInstance: warehouse_fixture_smoke.prepare_fixture manual__2026-12-12T15:15:13.930444+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+/home/airflow/.local/lib/python3.11/site-packages/airflow/api_fastapi/execution_api/routes/__init__.py:23 DeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+2026-12-12T15:15:17.083543Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=d1a5a8994e53 loc=task_instances.py:199 previous_state=queued ti_id=01a26ad2-9033-74d5-8712-d811e426f897
+2026-12-12T15:15:17.086709Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a26ad2-9033-74d5-8712-d811e426f897
+2026-12-12T15:15:17.137260Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a26ad2-9033-74d5-8712-d811e426f897
+LOCAL_FIXTURE=READY
+2026-12-12T15:15:27.596834Z [info     ] Done. Returned value was: None [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:217
+2026-12-12T15:15:27.617268Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a26ad2-9033-74d5-8712-d811e426f897
+2026-12-12T15:15:27.645111Z [info     ] [DAG TEST] end task task_id=prepare_fixture map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-12T15:15:27.666287Z [info     ] [DAG TEST] starting task_id=publish_fixture map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-12T15:15:27.666900Z [info     ] [DAG TEST] running task <TaskInstance: warehouse_fixture_smoke.publish_fixture manual__2026-12-12T15:15:13.930444+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-12T15:15:29.317897Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=d1a5a8994e53 loc=task_instances.py:199 previous_state=queued ti_id=01a26ad2-9034-726a-9689-d672f34541cb
+2026-12-12T15:15:29.319177Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a26ad2-9034-726a-9689-d672f34541cb
+2026-12-12T15:15:29.334238Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a26ad2-9034-726a-9689-d672f34541cb
+ZONE_DIM_INPUT=1
+HOUR_DIM_INPUT=744
+PUBLISHED_MONTH=2024-01
+FACT_TRIPS=2
+FACT_WEATHER_HOURS=744
+SIGNED_TOTAL_AMOUNT=20.00
+2026-12-12T15:15:30.972139Z [info     ] Done. Returned value was: None [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:217
+2026-12-12T15:15:30.982818Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a26ad2-9034-726a-9689-d672f34541cb
+2026-12-12T15:15:31.002270Z [info     ] [DAG TEST] end task task_id=publish_fixture map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-12T15:15:31.015672Z [info     ] [DAG TEST] starting task_id=verify_fixture map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1369
+2026-12-12T15:15:31.015842Z [info     ] [DAG TEST] running task <TaskInstance: warehouse_fixture_smoke.verify_fixture manual__2026-12-12T15:15:13.930444+00:00 [TaskInstanceState.SCHEDULED]> [airflow.sdk.definitions.dag] loc=dag.py:1372
+2026-12-12T15:15:32.683168Z [info     ] Task started                   [airflow.api_fastapi.execution_api.routes.task_instances] hostname=d1a5a8994e53 loc=task_instances.py:199 previous_state=queued ti_id=01a26ad2-9035-7252-a6b4-d60f2f83f97a
+2026-12-12T15:15:32.684271Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:212 rows_affected=1 ti_id=01a26ad2-9035-7252-a6b4-d60f2f83f97a
+2026-12-12T15:15:32.698155Z [info     ] Updating RenderedTaskInstanceFields [airflow.api_fastapi.execution_api.routes.task_instances] field_count=3 loc=task_instances.py:687 ti_id=01a26ad2-9035-7252-a6b4-d60f2f83f97a
+EXPECTED_JSON=PASS
+2026-12-12T15:15:32.729373Z [info     ] Done. Returned value was: None [airflow.task.operators.airflow.providers.standard.decorators.python._PythonDecoratedOperator] loc=python.py:217
+2026-12-12T15:15:32.739648Z [info     ] Task instance state updated    [airflow.api_fastapi.execution_api.routes.task_instances] loc=task_instances.py:424 new_state=success rows_affected=1 ti_id=01a26ad2-9035-7252-a6b4-d60f2f83f97a
+2026-12-12T15:15:32.755927Z [info     ] [DAG TEST] end task task_id=verify_fixture map_index=-1 [airflow.sdk.definitions.dag] loc=dag.py:1426
+2026-12-12T15:15:32.760248Z [info     ] Marking run <DagRun warehouse_fixture_smoke @ 2026-12-12 15:15:13.743008+00:00: manual__2026-12-12T15:15:13.930444+00:00, state:running, queued_at: None. run_type: manual> successful [airflow.models.dagrun.DagRun] loc=dagrun.py:1204
+2026-12-12T15:15:32.760745Z [info     ] DagRun Finished: dag_id=warehouse_fixture_smoke, logical_date=2026-12-12 15:15:13.743008+00:00, run_id=manual__2026-12-12T15:15:13.930444+00:00, run_start_date=2026-12-12 15:15:13.743008+00:00, run_end_date=2026-12-12 15:15:32.760613+00:00, run_duration=19.017605, state=success, run_type=manual, data_interval_start=2026-12-12 15:15:13.743008+00:00, data_interval_end=2026-12-12 15:15:13.743008+00:00, [airflow.models.dagrun.DagRun] loc=dagrun.py:1274
+AIRFLOW_SMOKE=PASS
+SMOKE=PASS

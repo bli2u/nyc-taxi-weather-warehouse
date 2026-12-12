@@ -6,6 +6,7 @@ case "$project" in
   nyctaxi_smoke*) ;;
   *) echo 'SMOKE_PROJECT_NAME must start with nyctaxi_smoke' >&2; exit 2 ;;
 esac
+chmod -R a+rX src tests
 compose=(docker compose -p "$project" -f compose.smoke.yaml)
 "${compose[@]}" up -d --wait postgres
 "${compose[@]}" exec -T --user postgres postgres mkdir -p /tmp/smoke-tablespace
