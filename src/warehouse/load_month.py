@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import io
 import json
 import os
@@ -55,9 +55,9 @@ def stage_trips(cursor, folder, month):
                 code = values["payment_code_raw"][index]
                 payment_key = int(code) if code in range(7) else -1
                 row = {
+                    **{name: column[index] for name, column in values.items()},
                     "source_month": f"{month}-01",
                     "payment_key": payment_key,
-                    **{name: column[index] for name, column in values.items()},
                 }
                 writer.writerow([
                     r"\N" if row.get(column) is None else row[column]
