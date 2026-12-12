@@ -5,9 +5,10 @@ import os
 import shutil
 import sys
 import uuid
-from datetime import date, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import psycopg2
 import pyarrow.parquet as pq
@@ -17,7 +18,7 @@ sys.path.insert(0, "/opt/airflow")
 from src.warehouse.dimensions import load_dimensions
 
 
-LAKE = Path("/lake")
+LAKE = Path(os.environ.get("WAREHOUSE_LAKE", "/lake"))
 COLUMNS = (
     "source_month", "source_hash", "row_group", "row_in_group", "build_id",
     "pickup_zone_key", "dropoff_zone_key", "pickup_zone_code_raw",
@@ -111,8 +112,12 @@ def load(month):
     taxi_raw = json.loads(taxi_raw_files[0].read_text())
     run_id = str(uuid.uuid4())
 
+    dbname = os.environ.get("WAREHOUSE_DB_NAME", "warehouse")
+    fault = os.environ.get("WAREHOUSE_TEST_FAULT")
+    if fault and dbname == "warehouse":
+        raise ValueError("Fault injection requires an isolated warehouse database")
     connection = psycopg2.connect(
-        host="postgres", dbname="warehouse", user="warehouse_user",
+        host="postgres", dbname=dbname, user="warehouse_user",
         password=os.environ["WAREHOUSE_DB_PASSWORD"],
     )
     try:
@@ -173,6 +178,8 @@ def load(month):
                         "(LIKE dwh.fact_trip INCLUDING DEFAULTS) ON COMMIT DROP"
                     )
                     copied = stage_trips(cursor, folder, month)
+                    if fault == "after_copy":
+                        raise RuntimeError("TEST_FAULT=after_copy")
                     cursor.execute(
                         "SELECT count(*), coalesce(sum(total_amount),0), "
                         "count(total_amount) FROM stage_trip"
@@ -209,6 +216,19 @@ def load(month):
                     if cursor.rowcount != staged_count:
                         raise ValueError("Fact trip insert count differs")
                     weather = pq.read_table(weather_file).to_pylist()
+                    year, number = map(int, month.split("-"))
+                    ny = ZoneInfo("America/New_York")
+                    start = datetime(year, number, 1, tzinfo=ny).astimezone(timezone.utc)
+                    end = datetime(
+                        year + (number == 12), number % 12 + 1, 1, tzinfo=ny
+                    ).astimezone(timezone.utc)
+                    expected_hours = {
+                        start + timedelta(hours=offset)
+                        for offset in range(int((end - start).total_seconds() // 3600))
+                    }
+                    actual_hours = {record["hour_start_utc"] for record in weather}
+                    if len(weather) != len(expected_hours) or actual_hours != expected_hours:
+                        raise ValueError("Weather hours are missing or duplicated")
                     weather_values = [
                         (
                             "central_park", record["hour_start_utc"],
@@ -252,6 +272,8 @@ def load(month):
                     cursor.execute(
                         "SELECT mart.refresh_month(%s)", (month_date,)
                     )
+                    if fault == "before_commit":
+                        raise RuntimeError("TEST_FAULT=before_commit")
                     inputs = [
                         (
                             "taxi_yellow", taxi_raw["sha256"], month_date,
@@ -315,11 +337,15 @@ def load(month):
                         "SET status='published',finished_at=now() "
                         "WHERE run_id=%s", (run_id,),
                     )
+            if fault == "after_commit":
+                raise RuntimeError("TEST_FAULT=after_commit")
             print(f"PUBLISHED_MONTH={month}")
             print(f"FACT_TRIPS={actual_count}")
             print(f"FACT_WEATHER_HOURS={actual_weather}")
             print(f"SIGNED_TOTAL_AMOUNT={actual_sum}")
         except Exception as exc:
+            if fault == "after_commit" and str(exc) == "TEST_FAULT=after_commit":
+                raise
             with connection:
                 with connection.cursor() as cursor:
                     cursor.execute(

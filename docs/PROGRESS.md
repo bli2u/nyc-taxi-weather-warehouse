@@ -39,7 +39,7 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 | CP-05 | Complete | Zone-hour grid, weather comparison, production fixture |
 | CP-06 | In progress | Three DAGs and CLI runs passed; scheduled run pending |
 | CP-07 | Complete | Three months published and warehouse audit passed |
-| CP-08 | Pending | Recovery and force-rebuild tests |
+| CP-08 | In progress | Isolated loader recovery fixture prepared; runtime results pending |
 | CP-09 | Pending | Performance benchmarks |
 | CP-10 | Pending | Metabase dashboard and map |
 | CP-11 | Pending | Clean clone and CI |
@@ -62,19 +62,6 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 - Missing weather source caused DAG_FAILED without changing published January.
 - Spark pool has one slot; schedules are disabled until the supported period is extended.
 
-## CP-07 progress
-- January is published: 2,964,550 trips and 744 weather hours.
-- February raw: 3,007,526 trips. Silver: 3,007,504 accepted, 22 quarantined.
-- February weather: 696 unique hours; SILVER_CHECK=PASS.
-- February warehouse publication and March are pending.
-
-## CP-07 February publication
-- Raw: 3,007,526 trips; accepted: 3,007,504; quarantined: 22.
-- Warehouse: 3,007,504 trips, 696 weather hours.
-- Signed total amount: 80,073,049.72.
-- February load completed successfully after aggregating trips before the zone-hour grid.
-- March publication remains pending.
-
 ## CP-07 acceptance
 - Published months: January, February, March 2024.
 - Accepted trips: 9,554,539; quarantined trips: 239.
@@ -83,3 +70,11 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 - March signed total amount: 97,158,083.37.
 - Warehouse audit DAG: success across all published months.
 - March staging used a separate temporary tablespace on /tmp.
+
+## CP-08 progress
+- A session lock now covers the published-version check and the load.
+- Replacement requires the expected published run ID; ordinary same-build retries return early.
+- The isolated recovery fixture exercises force rebuild, rollback after COPY and before commit,
+  weather gaps and duplicates, post-commit retry, stale replacement, and two concurrent writers.
+- Run `bash scripts/test.sh recovery` in Codespaces and record actual results before closing CP-08.
+- Delayed-source waiting status and recovery with a separate PostgreSQL volume remain to be tested.

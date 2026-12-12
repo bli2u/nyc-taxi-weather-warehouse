@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 from datetime import timezone
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from psycopg2.extras import execute_values
 from zoneinfo import ZoneInfo
 
 
-LAKE = Path("/lake")
+LAKE = Path(os.environ.get("WAREHOUSE_LAKE", "/lake"))
 NEW_YORK = ZoneInfo("America/New_York")
 
 
