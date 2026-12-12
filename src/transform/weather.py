@@ -1,4 +1,4 @@
-﻿import hashlib
+import hashlib
 import json
 import os
 import sys
@@ -22,10 +22,12 @@ def following_month(year, month):
 
 
 def transform(month):
-    versions = list((RAW / f"month={month}").glob("sha256=*/response.json"))
-    if len(versions) != 1:
-        raise ValueError(f"Expected one weather version, found {len(versions)}")
-    source = versions[0]
+    selected_hash = os.environ.get("WEATHER_SOURCE_SHA256")
+    if not selected_hash or len(selected_hash) != 64:
+        raise ValueError("WEATHER_SOURCE_SHA256 must be a 64-character hash")
+    source = RAW / f"month={month}" / f"sha256={selected_hash}" / "response.json"
+    if not source.is_file():
+        raise FileNotFoundError(f"Selected weather version missing: {source}")
     manifest = json.loads((source.parent / "manifest.json").read_text())
     data = json.loads(source.read_text())
     hourly = data["hourly"]

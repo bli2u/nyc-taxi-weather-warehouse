@@ -1,4 +1,4 @@
-﻿import json
+import json
 import sys
 from collections import Counter
 from datetime import timedelta
@@ -81,8 +81,17 @@ def check(month):
         (Path("/lake/silver/weather") / f"source_month={month}")
         .glob("build=*/weather.parquet")
     )
+    selected_hash = __import__("os").environ.get("WEATHER_SOURCE_SHA256")
+    if not selected_hash or len(selected_hash) != 64:
+        raise ValueError("WEATHER_SOURCE_SHA256 must be a 64-character hash")
+    weather_files = [
+        path for path in weather_files
+        if json.loads((path.parent / "manifest.json").read_text())[
+            "source_hash"
+        ] == selected_hash
+    ]
     if len(weather_files) != 1:
-        raise ValueError("Expected one Silver weather file")
+        raise ValueError("Expected one Silver build for selected weather hash")
     weather = pq.read_table(weather_files[0]).to_pylist()
     hours = [row["hour_start_utc"] for row in weather]
     if len(hours) != 744 or len(set(hours)) != 744:

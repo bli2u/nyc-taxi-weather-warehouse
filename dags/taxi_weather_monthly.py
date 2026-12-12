@@ -1,4 +1,4 @@
-﻿from airflow.sdk import dag, task
+from airflow.sdk import dag, task
 
 
 @dag(
@@ -25,12 +25,34 @@ def taxi_weather_monthly():
 
     @task
     def run_job(script, month):
+        import os
         import subprocess
         import sys
+        from airflow.sdk import get_current_context
 
+        selected_hash = (get_current_context()["dag_run"].conf or {}).get(
+            "weather_sha256"
+        )
+        if not isinstance(selected_hash, str) or len(selected_hash) != 64:
+            raise ValueError("Pass weather_sha256 as a 64-character hash")
+        environment = os.environ.copy()
+        environment["WEATHER_SOURCE_SHA256"] = selected_hash
         command = [sys.executable, f"/opt/airflow/src/{script}", month]
         print(f"RUNNING={script} MONTH={month}", flush=True)
-        subprocess.run(command, check=True)
+        if script == "ingest/weather_month.py":
+            from pathlib import Path
+
+            pinned = (
+                Path("/lake/bronze/weather/site=central_park")
+                / f"month={month}"
+                / f"sha256={selected_hash}"
+                / "response.json"
+            )
+            if not pinned.is_file():
+                raise FileNotFoundError(f"Pinned weather source missing: {pinned}")
+            print(f"PINNED_WEATHER_SHA256={selected_hash}", flush=True)
+        else:
+            subprocess.run(command, check=True, env=environment)
         print(f"FINISHED={script} MONTH={month}", flush=True)
 
     @task

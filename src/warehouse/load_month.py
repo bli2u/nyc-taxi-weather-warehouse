@@ -78,8 +78,17 @@ def load(month):
         (LAKE / "silver/weather" / f"source_month={month}")
         .glob("build=*/weather.parquet")
     )
+    selected_hash = os.environ.get("WEATHER_SOURCE_SHA256")
+    if not selected_hash or len(selected_hash) != 64:
+        raise ValueError("WEATHER_SOURCE_SHA256 must be a 64-character hash")
+    weather_files = [
+        path for path in weather_files
+        if json.loads((path.parent / "manifest.json").read_text())[
+            "source_hash"
+        ] == selected_hash
+    ]
     if len(weather_files) != 1:
-        raise ValueError("Expected exactly one Silver weather build")
+        raise ValueError("Expected one Silver build for selected weather hash")
     weather_file = weather_files[0]
     weather_manifest = json.loads(
         (weather_file.parent / "manifest.json").read_text()
@@ -92,8 +101,12 @@ def load(month):
         (LAKE / "bronze/taxi/yellow" / f"month={month}")
         .glob("sha256=*/manifest.json")
     )
+    weather_raw_files = [
+        path for path in weather_raw_files
+        if path.parent.name == f"sha256={selected_hash}"
+    ]
     if len(weather_raw_files) != 1 or len(taxi_raw_files) != 1:
-        raise ValueError("Expected one manifest for each source")
+        raise ValueError("Expected one selected weather and one taxi manifest")
     weather_raw = json.loads(weather_raw_files[0].read_text())
     taxi_raw = json.loads(taxi_raw_files[0].read_text())
     run_id = str(uuid.uuid4())
