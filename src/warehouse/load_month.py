@@ -126,16 +126,26 @@ def load(month):
         with connection:
             with connection.cursor() as cursor:
                 cursor.execute(
-                    "SELECT trip_build_id, weather_build_id "
+                    "SELECT run_id, trip_build_id, weather_build_id "
                     "FROM ops.published_month WHERE source_month=%s",
                     (month_date,),
                 )
                 existing = cursor.fetchone()
-                if existing == (
+                requested_builds = (
                     trip_manifest["build_id"], weather_manifest["build_id"]
-                ):
+                )
+                force = os.environ.get("WAREHOUSE_FORCE_REBUILD") == "1"
+                if existing and existing[1:] == requested_builds and not force:
                     print(f"ALREADY_PUBLISHED={month}")
                     return
+                if existing:
+                    expected_run = os.environ.get("EXPECTED_PUBLISHED_RUN_ID")
+                    if expected_run != str(existing[0]):
+                        raise ValueError(
+                            f"Published version changed for {month}; "
+                            "set EXPECTED_PUBLISHED_RUN_ID to the current run_id "
+                            "for an intentional replacement"
+                        )
                 free = shutil.disk_usage(LAKE).free
                 if free < 3 * 1024**3:
                     raise RuntimeError(f"Need at least 3 GiB free, have {free} bytes")
