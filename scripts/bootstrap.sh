@@ -31,7 +31,7 @@ PY
   echo "Created .env with generated credentials"
 fi
 
-mkdir -p .runtime/lake .runtime/logs .runtime/maps
+mkdir -p .runtime/lake .runtime/logs .runtime/maps .runtime/geo-deps
 if [[ ! -f .runtime/maps/zones.geojson ]]; then
   printf '{"type":"FeatureCollection","features":[]}\n' > .runtime/maps/zones.geojson
 fi
@@ -42,10 +42,14 @@ if ! docker image inspect nyc-taxi-airflow:3.1.5 >/dev/null 2>&1; then
 fi
 
 docker compose up -d postgres maps
+if [[ ! -f .runtime/geo-deps/shapefile.py ]]; then
+  bash scripts/install-geo-deps.sh
+fi
 docker compose run --rm --user 0:0 --entrypoint bash toolbox \
   -c 'chown 50000:0 /opt/airflow/auth && chmod 770 /opt/airflow/auth'
 docker compose up airflow-init
 docker compose up -d airflow-api airflow-scheduler airflow-dag-processor metabase
+docker compose exec -T airflow-scheduler airflow pools set spark_local 1 "One local Spark job at a time"
 
 for attempt in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:8080/api/v2/version >/dev/null \
