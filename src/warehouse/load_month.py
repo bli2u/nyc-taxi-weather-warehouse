@@ -116,6 +116,13 @@ def load(month):
         password=os.environ["WAREHOUSE_DB_PASSWORD"],
     )
     try:
+        # Hold the month lock across both the publication check and the load.
+        # It is released when the connection closes, including on failure.
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_lock(hashtext(%s))",
+                ("taxi-" + month,),
+            )
         with connection:
             with connection.cursor() as cursor:
                 cursor.execute(
@@ -150,10 +157,6 @@ def load(month):
                 with connection.cursor() as cursor:
                     cursor.execute("SET LOCAL TIME ZONE 'UTC'")
                     cursor.execute("SET LOCAL temp_tablespaces = taxi_temp")
-                    cursor.execute(
-                        "SELECT pg_advisory_xact_lock(hashtext(%s))",
-                        ("taxi-" + month,),
-                    )
                     zones, _ = load_dimensions(cursor, month, selected_hash)
                     cursor.execute(
                         "CREATE TEMP TABLE stage_trip "
