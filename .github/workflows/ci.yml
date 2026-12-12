@@ -23,7 +23,7 @@ jobs:
 
       - name: Python syntax and unit tests
         run: |
-          docker run --rm --entrypoint bash \
+          docker run --rm -e PYTHONPYCACHEPREFIX=/tmp/pycache --entrypoint bash \
             -v "$PWD:/opt/airflow/project" \
             -w /opt/airflow/project \
             nyctaxi-ci -c 'python -m compileall -q src dags tests && bash scripts/test.sh unit'
