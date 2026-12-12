@@ -37,8 +37,8 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 | CP-03 | Complete | Silver data, 74 quarantined trips, 744 weather hours |
 | CP-04 | Complete | Warehouse published 2,964,550 trips and 744 hours |
 | CP-05 | Complete | Zone-hour grid, weather comparison, production fixture |
-| CP-06 | Next | Three Airflow DAGs and terminal wrappers |
-| CP-07 | Pending | February and March backfill |
+| CP-06 | In progress | Three DAGs and CLI runs passed; scheduled run pending |
+| CP-07 | In progress | January published; February Silver passed, warehouse pending |
 | CP-08 | Pending | Recovery and force-rebuild tests |
 | CP-09 | Pending | Performance benchmarks |
 | CP-10 | Pending | Metabase dashboard and map |
@@ -55,3 +55,15 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
 - City rain: 117.90 mm across 744 weather hours.
 - Isolated database test: PRODUCTION_MART_FIXTURE=PASS.
 - KPI definitions: docs/dashboard/KPIS.md.
+
+## CP-06 progress
+- Zone reference DAG, monthly January DAG, and warehouse audit DAG succeeded.
+- Terminal wrappers returned DAG_SUCCESS for all three.
+- Missing weather source caused DAG_FAILED without changing published January.
+- Spark pool has one slot; schedules are disabled until the supported period is extended.
+
+## CP-07 progress
+- January is published: 2,964,550 trips and 744 weather hours.
+- February raw: 3,007,526 trips. Silver: 3,007,504 accepted, 22 quarantined.
+- February weather: 696 unique hours; SILVER_CHECK=PASS.
+- February warehouse publication and March are pending.
