@@ -1,109 +1,428 @@
-# NYC Taxi & Weather Warehouse
+# مستودع رحلات تاكسي نيويورك والطقس
 
-A reproducible data warehouse exploring NYC Yellow Taxi demand alongside hourly city weather. Built with Apache Airflow, Spark, PostgreSQL and Metabase using January–March 2024 data.
+## نظرة عامة
 
-## Results
+مشروع هندسة بيانات متكامل لتحليل رحلات **Yellow Taxi في نيويورك** إلى جانب بيانات الطقس بالساعة، خلال الربع الأول من عام 2024. يبدأ المشروع من جلب الملفات الخام وحفظ إصداراتها، ويمر بتنظيف البيانات والتحقق منها، ثم تحميل مستودع PostgreSQL وبناء جداول تحليلية ولوحة تفاعلية في Metabase.
 
-| Month | Accepted trips | Quarantined trips | Weather hours | Signed total amount (USD) |
+لا يعتمد المشروع على عرض ملفات خام داخل لوحة فقط؛ فهو يتضمن تتبع هوية صفوف المصدر، وعزل السجلات المرفوضة، ومطابقة الأعداد والمبالغ المالية، ونشرًا ذريًا للشهر، واختبارات للفشل وإعادة المحاولة والتشغيل المتزامن.
+
+**النتيجة الأساسية:** نشر **9,554,539 رحلة مقبولة** و**2,183 ساعة طقس**، مع عزل **239 رحلة** وتوثيق نتائج المعالجة والمطابقة.
+
+[الخطة الرئيسية](docs/MASTER_PLAN.md) · [جدول التقدّم](docs/PROGRESS.md) · [مخطط العلاقات](docs/ERD.md) · [دليل اللوحة](docs/dashboard/REBUILD.md)
+
+## أسئلة التحليل
+
+- كيف يتغير عدد الرحلات بين ساعات اليوم ومناطق الانطلاق؟
+- ما الفرق بين الطلب في الساعات الممطرة والجافة عند المقارنة داخل المنطقة ويوم الأسبوع والساعة المحلية؟
+- كيف يتغير متوسط الأجرة المؤهلة ومتوسط مدة الرحلة مع فئة الطقس؟
+- كم رحلة تقع خارج المناطق المتاحة على الخريطة؟
+- هل أرقام اللوحة متوافقة مع الحقائق المنشورة وسجلات الجودة؟
+
+التحليل وصفي؛ لا يثبت أن المطر وحده يسبب تغير الطلب، ولا يعزل أثر العطلات والمواسم والعوامل الاقتصادية.
+
+## النتائج الفعلية للبيانات
+
+| الشهر | الرحلات المقبولة | الرحلات المعزولة | ساعات الطقس | المجموع الموقّع للمبالغ بالدولار |
 |---|---:|---:|---:|---:|
-| January | 2,964,550 | 74 | 744 | 79,454,065.50 |
-| February | 3,007,504 | 22 | 696 | 80,073,049.72 |
-| March | 3,582,485 | 143 | 743 | 97,158,083.37 |
-| **Quarter** | **9,554,539** | **239** | **2,183** | **256,685,198.59** |
+| يناير 2024 | 2,964,550 | 74 | 744 | 79,454,065.50 |
+| فبراير 2024 | 3,007,504 | 22 | 696 | 80,073,049.72 |
+| مارس 2024 | 3,582,485 | 143 | 743 | 97,158,083.37 |
+| **الإجمالي** | **9,554,539** | **239** | **2,183** | **256,685,198.59** |
 
-Source rows reconcile to accepted plus quarantined rows. Weather coverage follows New York calendar months, including leap-day February and the March daylight-saving transition. Signed totals retain negative values; eligible average fares exclude negative and missing fares.
+إجمالي الصفوف الخام للشهور الثلاثة **9,554,778 صفًا**، وهو يساوي المقبول والمرفوض معًا. عدد ساعات الطقس يتبع حدود الشهر في نيويورك؛ فبراير سنة كبيسة، ومارس يتضمن انتقال التوقيت الصيفي وفقد ساعة محلية.
 
-## Architecture
+المجموع المالي موقّع؛ يحتفظ بالقيم السالبة المقبولة وفق قواعد البيانات، ولا يساوي تعريف متوسط الأجرة الذي يستبعد الأجرة السالبة والمفقودة.
+
+## التقنيات ودور كل أداة
+
+| الأداة | استخدامها في المشروع |
+|---|---|
+| Python 3.11 | جلب المصادر، تجهيز الملفات، معالجة الطقس، النسخ إلى PostgreSQL، والفحوص |
+| Apache Spark 3.5.6 | تحويل بيانات الرحلات والتحقق منها وإنتاج Silver Parquet |
+| Apache Airflow 3.1.5 | تنسيق المهام والاعتماديات والتشغيل اليدوي والمراجعة المجدولة |
+| PostgreSQL 16 | الأبعاد والحقائق والجداول التحليلية وسجلات التشغيل والنشر |
+| PyArrow 18.1.0 | قراءة وكتابة Parquet ومعالجة دفعات الصفوف |
+| psycopg2 | الاتصال بالمستودع وتنفيذ المعاملات وCOPY |
+| Metabase | الكروت والمؤشرات والفلاتر والخريطة التفاعلية |
+| Nginx | تقديم حدود المناطق بصيغة GeoJSON ونوع محتوى JSON |
+| Docker Compose | تشغيل الخدمات وعزل بيئات التطوير والاختبار |
+| GitHub Actions | بناء الصورة واختبارات الوحدة وفحص DAGs واختبار تشغيل معزول |
+| GitHub Codespaces | بيئة التشغيل الأساسية دون الحاجة إلى Docker محليًا على Windows |
+
+الإصدار المرصود أثناء قياس PostgreSQL هو **16.16**. صور الخدمات وتبعياتها موضحة في Compose وملفات Docker ومتطلبات Python.
+
+## المعمارية ومسار البيانات
 
 ```mermaid
 flowchart TD
-    TLC["TLC trips and zone reference"] --> Bronze["Versioned Bronze files"]
-    Weather["Open-Meteo ERA5 weather"] --> Bronze
-    Bronze --> Silver["Validated Silver Parquet"]
-    Silver --> Warehouse["PostgreSQL dimensions and facts"]
-    Warehouse --> Marts["Zone-hour analytical tables"]
-    Marts --> Dashboard["Metabase dashboard"]
-    Warehouse --> Audit["Reconciliation and run records"]
-    Zones["TLC GeoJSON via Nginx"] --> Dashboard
-    Airflow["Airflow orchestration"] -.-> Bronze
-    Airflow -.-> Silver
+    TLC["ملفات رحلات TLC ومرجع المناطق"] --> Bronze["Bronze: مصادر محفوظة بإصدارات وبصمات"]
+    Weather["طقس Open-Meteo باستخدام ERA5"] --> Bronze
+    Bronze --> Prepare["تثبيت هوية الصف وتجهيز المدخلات"]
+    Prepare --> Silver["Silver: رحلات وطقس بعد التحويل"]
+    Prepare --> Quarantine["عزل السجلات المرفوضة وأسبابها"]
+    Silver --> Quality["فحوص الأعداد والمبالغ والتغطية"]
+    Quality --> Warehouse["PostgreSQL: الأبعاد والحقائق"]
+    Warehouse --> Mart["جداول المناطق والساعات والمقارنات"]
+    Mart --> Dashboard["لوحة Metabase التفاعلية"]
+    Warehouse --> Operations["سجلات التشغيل والجودة والنشر"]
+    GeoJSON["حدود المناطق عبر Nginx"] --> Dashboard
+    Airflow["Airflow: ترتيب المهام والمراجعة"] -.-> Prepare
+    Airflow -.-> Quality
     Airflow -.-> Warehouse
 ```
 
-Bronze preserves source versions and SHA-256 checksums. Spark cleans trip data while keeping source-row identity. Invalid trips are quarantined with reasons. Python prepares hourly weather, and PostgreSQL publishes monthly facts, analytical tables and the publication record atomically.
+### طبقة Bronze
 
-## Data model
+- حفظ البيانات الخام وفق الشهر وبصمة SHA-256.
+- الاحتفاظ بمعلومات المصدر والحجم وعدد الصفوف ووقت التنزيل داخل ملفات manifest.
+- حفظ نسخ المصدر بدل الكتابة فوق النسخة القديمة.
+- التحقق من سلامة الملفات قبل الانتقال إلى المعالجة.
 
-The warehouse uses a **galaxy schema**: trip and weather facts share the UTC-hour dimension. Trips reference pickup/dropoff zones and payment types; weather references its observation site. See the [ERD with actual foreign keys](docs/ERD.md).
+### طبقة Silver
 
-- Trip grain: source month, source hash, row group and row position.
-- Weather grain: site and UTC hour.
-- Analytical grain: month, UTC hour and pickup zone, including zero-demand hours.
-- Unmapped pickup zones are reported separately instead of disappearing from city totals.
-- One Central Park weather estimate is used city-wide; this is not zone-specific weather.
-- The wet/dry comparison matches local weekday and hour. It is descriptive and does not establish a causal effect of rain.
+- الحفاظ على هوية كل صف عبر بصمة المصدر ومجموعة الصفوف ورقم الصف داخلها.
+- تحويل الرحلات إلى مخطط أعمدة منظم يصلح للتحميل والتحليل.
+- التعامل مع التوقيت المحلي لنيويورك وتوقيت UTC.
+- إنتاج ملف manifest يتضمن المقبول والمرفوض وأسباب الرفض والمجاميع المالية.
+- تجهيز سجل طقس واحد لكل ساعة مطلوبة للشهر.
 
-## Dashboard
+### طبقة المستودع
 
-![Dashboard overview](docs/evidence/dashboard-overview.webp)
+- تحميل الدفعات إلى جدول مؤقت باستخدام COPY.
+- مطابقة البيانات المؤقتة مع manifest قبل الاستبدال.
+- تحديث حقائق الشهر والجداول التحليلية وسجل النشر داخل معاملة واحدة.
+- الاحتفاظ بسجل التشغيل ونتائج فحوص الجودة لأغراض المراجعة.
 
-The dashboard includes city totals, hourly demand, rainfall, a custom zone map, wet/dry comparisons, weighted average fare and duration, unmapped trips and publication quality.
+### طبقة التحليل
 
-Month filters all relevant cards. Zone and weather filters affect the map and selected analytical cards; city totals and city weather retain their city-wide scope. The hourly chart has separate trip and rainfall axes.
+- إنشاء شبكة ساعات ومناطق تتيح ظهور ساعات الطلب الصفري.
+- عرض المناطق غير المرسومة في تقرير مستقل.
+- توفير بسط ومقام المؤشرات بدل الاعتماد على متوسط المتوسطات.
+- إتاحة مقارنة الممطر والجاف حسب الشهر والمنطقة ويوم الأسبوع والساعة المحلية.
 
-![JFK wet-weather example](docs/evidence/dashboard-jfk-wet.webp)
+## نموذج البيانات والـERD
 
-![JFK dry-weather example](docs/evidence/dashboard-jfk-dry.webp)
+التصميم **Galaxy Schema**: توجد حقيقتان تشتركان في بُعد الساعة، مع أبعاد إضافية للمنطقة والدفع وموقع الطقس.
 
-For January JFK pickups, the dashboard reconciles to 23,121 wet trips and 115,855 dry trips. Wet average eligible fare is $61.79 and average duration is 35.90 minutes; dry values are $62.51 and 36.99 minutes.
+الرسم التالي يوضح المفاتيح الأجنبية الأساسية. الأسماء المختصرة داخل الرسم تشير إلى جداول مخطط `dwh`؛ التعريفات الكاملة والقيود موجودة في [ملف ERD](docs/ERD.md) و[ترحيلات SQL](sql/migrations).
 
-[Dashboard SQL](docs/dashboard/cards.sql) · [Rebuild guide](docs/dashboard/REBUILD.md) · [Independent fact validation](docs/evidence/dashboard-jfk-validation.txt)
+```mermaid
+erDiagram
+    dim_zone ||--o{ fact_trip : pickup
+    dim_zone ||--o{ fact_trip : dropoff
+    dim_payment ||--o{ fact_trip : payment
+    dim_hour ||--o{ fact_trip : pickup_hour
+    dim_hour ||--o{ fact_weather_hour : weather_hour
+    dim_weather_site ||--o{ fact_weather_hour : site
+    dim_zone {
+        integer zone_key PK
+        text zone_name
+        text borough
+        boolean is_mappable
+    }
+    dim_payment {
+        integer payment_key PK
+        integer payment_code UK
+        text payment_name
+    }
+    dim_hour {
+        timestamptz hour_start_utc PK
+        date local_date
+        smallint local_hour
+        smallint iso_weekday
+        smallint utc_offset_minutes
+    }
+    dim_weather_site {
+        text site_key PK
+        text site_name
+        text weather_model
+    }
+    fact_trip {
+        date source_month PK
+        text source_hash PK
+        integer row_group PK
+        integer row_in_group PK
+        integer pickup_zone_key FK
+        integer dropoff_zone_key FK
+        integer payment_key FK
+        timestamptz hour_start_utc FK
+        bigint duration_seconds
+        numeric fare_amount
+        numeric total_amount
+    }
+    fact_weather_hour {
+        text site_key PK,FK
+        timestamptz hour_start_utc PK,FK
+        date source_month
+        numeric temperature_c
+        numeric rain_mm
+        numeric precip_mm
+        text weather_class
+    }
+```
 
-The overview screenshot predates adding the rainfall series to the hourly chart; the SQL and rebuild guide describe the updated chart.
+### حبة كل جدول
 
-## Measured performance
+| الجدول | ما يمثله الصف |
+|---|---|
+| `dwh.fact_trip` | رحلة مصدر واحدة يحددها الشهر والبصمة وموقع الصف |
+| `dwh.fact_weather_hour` | موقع طقس واحد وساعة UTC واحدة |
+| `dwh.dim_zone` | منطقة تاكسي وخصائصها وإمكانية رسمها |
+| `dwh.dim_hour` | ساعة UTC وخصائصها المحلية في نيويورك |
+| `dwh.dim_payment` | نوع دفع مع معالجة القيم غير المعروفة |
+| `dwh.dim_weather_site` | موقع تقدير الطقس ونموذجه وملاحظة تغطيته |
+| `mart.zone_hour_demand` | منطقة مرسومة وساعة ضمن الشهر، بما فيها ساعات الصفر |
+| `mart.unmapped_zone_hour` | منطقة غير مرسومة وساعة لها رحلات |
 
-| Comparison | Baseline median | Alternative median |
-|---|---:|---:|
-| PostgreSQL facts vs analytical table | 3,428.479 ms | 47.779 ms |
-| Spark flat vs month-partitioned Parquet | 846.206 ms | 827.069 ms |
+حقيقة الرحلات مقسمة بنطاق الشهر. لا يوجد FK مباشر بين الرحلة وسجل الطقس؛ التحليل يربط الساعة مع تحديد موقع الطقس والشهر لتقييد النطاق.
 
-Measurements use January zones 1, 132 and 138, one warmup and three timed rounds. Outputs match across alternatives. PostgreSQL analytical queries were approximately 71.8 times faster in this experiment. Spark partitioning improved the median by only 2.3%, with variability and a larger total file footprint; this is not evidence of a consistent general speedup.
+### جداول التشغيل والنشر
 
-The quarter's zone-hour table occupies 83 MB including indexes. Rebuilding January's analytical data took 19.505 seconds in a transaction rolled back after measurement, excluding commit time. Host: two CPU cores, approximately 7.76 GiB RAM; PostgreSQL 16.16 and Spark 3.5.6.
+```mermaid
+erDiagram
+    pipeline_run ||--o{ quality_result : checks
+    pipeline_run ||--o{ published_month : publication
+    pipeline_run {
+        uuid run_id PK
+        date source_month
+        text build_id
+        text status
+    }
+    quality_result {
+        uuid run_id PK,FK
+        text check_name PK
+        boolean passed
+    }
+    published_month {
+        date source_month PK
+        uuid run_id FK
+        text trip_build_id
+        text weather_build_id
+        bigint accepted_rows
+        bigint quarantined_rows
+        numeric signed_total_amount
+    }
+```
 
-[Methodology, plans, timings and limitations](docs/evidence/benchmark.md)
+`ops.input_file` يحتفظ بسجل كل مصدر وبصمته، و`ops.schema_migration` يسجل إصدارات الترحيلات. الربط بالبصمات في سجلات النشر منطقي ولا يُعرض في الرسم كقيد FK غير موجود.
 
-## Run in GitHub Codespaces
+## تنسيق التشغيل باستخدام Airflow
 
-Docker and Docker Compose are required. The development image includes Airflow 3.1.5, Python 3.11, Spark 3.5.6, PyArrow 18.1.0 and Java 17.
+| المسار | الغرض |
+|---|---|
+| `taxi_zone_reference` | جلب مرجع المناطق وبناء GeoJSON والتحقق منه |
+| `taxi_weather_monthly` | تجهيز شهر من الرحلات والطقس والتحقق منه ونشره |
+| `taxi_warehouse_audit` | مطابقة الشهور المنشورة مع الحقائق والجداول التحليلية |
+| `infra_smoke` | التأكد من قدرة Spark على كتابة Parquet وقراءته |
+
+### صور فعلية من Airflow
+
+#### قائمة المسارات
+
+![مسارات Airflow الأربعة وآخر تشغيل ناجح](docs/evidence/airflow-dags.webp)
+
+تعرض اللقطة المسارات الأربعة وآخر تشغيل ناجح لكل منها. بعض التشغيلات السابقة فشلت أثناء التطوير واختبارات المصدر المفقود؛ لذلك لا تعني اللقطة أن سجل التشغيل خالٍ من الفشل.
+
+#### المسار الشهري بعد نجاح جميع المهام
+
+![نجاح المهام التسع في المسار الشهري](docs/evidence/airflow-monthly-success.webp)
+
+تظهر المهام التسع باللون الأخضر، بما فيها فرعا الرحلات والطقس، وفحص Silver، والنشر، والتحقق النهائي. هذه لقطة لتشغيل يدوي ناجح على بيانات مجهزة سابقًا؛ مدة التشغيل الظاهرة ليست زمن أول تحميل للشهر.
+
+#### مراجعة مجدولة تلقائيًا
+
+![نجاح تشغيل المراجعة المجدول](docs/evidence/airflow-scheduled-audit.webp)
+
+توضح اللقطة نوع التشغيل scheduled وحالة النجاح للمسار ومهمة reconcile. أُنشئ التشغيل بواسطة المجدول باستخدام جدول مؤقت لمرة واحدة، ثم أُعيد تعريف الجدولة الأصلي.
+
+#### مرجع المناطق وحدود الخريطة
+
+![نجاح جلب مرجع المناطق وبناء GeoJSON والتحقق منه](docs/evidence/airflow-zones-success.webp)
+
+المهام fetch_reference وbuild_geojson وverify_reference ناجحة. اللقطة تخص التشغيل الفعلي، وليست مجرد عرض لتعريف DAG.
+
+### اعتماديات المسار الشهري
+
+```mermaid
+flowchart TD
+    Resolve["resolve_month"] --> Taxi["fetch_taxi"]
+    Resolve --> Weather["fetch_weather"]
+    Taxi --> Prepare["prepare_trips"]
+    Prepare --> Trips["transform_trips"]
+    Weather --> WeatherSilver["transform_weather"]
+    Trips --> Check["check_silver"]
+    WeatherSilver --> Check
+    Check --> Publish["publish_warehouse"]
+    Publish --> Verify["verify_published"]
+```
+
+- التشغيل اليدوي يستخدم wrappers تنادي نفس وظائف المعالجة.
+- اختيار نسخة الطقس يتم ببصمة صريحة لتجنب الالتباس عند وجود أكثر من إصدار.
+- مجموعة Spark تسمح بمهمة محلية واحدة في الوقت نفسه.
+- تم إثبات تشغيل مراجعة من نوع `scheduled` وانتهى المسار والمهمة بنجاح؛ أُعيدت الجدولة الأصلية بعد التجربة.
+- الجدولة الدورية اختيارية عبر `SCHEDULE_ENABLED`؛ دعم البيانات التاريخي الحالي يقتصر على يناير–مارس 2024.
+- رسومات Mermaid تشرح الاعتماديات؛ لا تُقدَّم كلقطات من واجهة Airflow.
+
+دليل التشغيل المجدول: [scheduled-audit.txt](docs/evidence/scheduled-audit.txt).
+
+## لوحة المعلومات التفاعلية
+
+### نظرة عامة
+
+![نظرة عامة على لوحة التاكسي والطقس](docs/evidence/dashboard-overview.webp)
+
+هذه اللقطة توضح كروت الربع والخريطة والمقارنة والمؤشرات. التُقطت قبل إضافة المطر إلى منحنى الرحلات؛ اللقطة التالية توضح النسخة المحدثة.
+
+### الرحلات والمطر بالساعة
+
+![منحنى الرحلات والمطر بمحورين](docs/evidence/dashboard-hourly-rain.webp)
+
+المحور الأيسر لعدد الرحلات والأيمن للمطر بالملليمتر. يُحسب مطر الساعة من حقيقة الطقس، ولا يُجمع بعد ربطه بكل رحلة.
+
+### مقارنة JFK في المطر والجفاف
+
+![JFK في الساعات الممطرة](docs/evidence/dashboard-jfk-wet.webp)
+
+![JFK في الساعات الجافة](docs/evidence/dashboard-jfk-dry.webp)
+
+أثبتت المطابقة المستقلة مع جدول الحقائق القيم التالية لشهر يناير والمنطقة 132:
+
+| فئة الطقس | الرحلات | متوسط الأجرة المؤهلة بالدولار | متوسط مدة الرحلة بالدقائق |
+|---|---:|---:|---:|
+| ممطر | 23,121 | 61.79 | 35.90 |
+| جاف | 115,855 | 62.51 | 36.99 |
+| هطول آخر | 6,264 | 64.05 | 42.07 |
+
+الإجمالي **145,240 رحلة**. دليل التحقق: [dashboard-jfk-validation.txt](docs/evidence/dashboard-jfk-validation.txt).
+
+### الكروت ونطاق فلاترها
+
+| الكارت | الشهر | المنطقة | فئة الطقس |
+|---|---|---|---|
+| إجمالي الرحلات المقبولة | نعم | لا | لا |
+| إجمالي المبالغ الموقّعة | نعم | لا | لا |
+| ساعات تغطية الطقس | نعم | لا | لا |
+| مطر المدينة | نعم | لا | لا |
+| منحنى الرحلات والمطر | نعم | لا | لا |
+| خريطة الطلب بالمناطق | نعم | نعم | نعم |
+| مقارنة الممطر والجاف | نعم | نعم | لا، لأنها تقارن الفئتين |
+| الرحلات خارج الخريطة | نعم | نعم | نعم |
+| متوسط الأجرة والمدة للمناطق المرسومة | نعم | نعم | نعم |
+| حالة البيانات المنشورة | نعم | لا | لا |
+
+الفلاتر موضوعة على مستوى اللوحة. كروت المدينة لا تتحول إلى إجماليات منطقة لمجرد اختيار منطقة في الخريطة. الشهر يُختار بأول يوم فيه، مثل `2024-01-01`.
+
+[SQL جميع الكروت](docs/dashboard/cards.sql) · [خطوات إعادة بناء اللوحة](docs/dashboard/REBUILD.md) · [تعريفات المؤشرات](docs/dashboard/KPIS.md)
+
+## جودة البيانات والتوقيت
+
+### أمثلة لأسباب العزل
+
+- انتهاء الرحلة قبل بدايتها.
+- بداية رحلة خارج شهر ملف المصدر.
+- وقت محلي غير موجود أثناء انتقال التوقيت الصيفي.
+
+في يناير عُزلت 74 رحلة: 56 لانتهاء قبل البداية و18 لخروج وقت البداية عن الشهر. وفي مارس ظهرت 3 رحلات بوقت نزول محلي غير موجود، ضمن 143 رحلة معزولة.
+
+### الفحوص الأساسية
+
+- الصفوف الخام تساوي المقبولة والمرفوضة دون فقد أو تكرار في هوية الصف.
+- عدد الحقائق المنشورة يساوي عدد الرحلات المقبولة.
+- المجموع المالي الموقّع يطابق manifest.
+- تغطية الطقس كاملة وفريدة ضمن ساعات الشهر المتوقعة.
+- ملاحظات الطقس الزمنية تُسند للساعة الصحيحة وفق قواعد التحويل.
+- مجموع الرحلات المرسومة وغير المرسومة يطابق حقائق الشهر.
+- الاختبارات تغطي وقت الشتاء والفجوة الربيعية والساعة المتكررة في الخريف.
+
+## الاعتمادية والنشر الذري
+
+| السيناريو | النتيجة المثبتة |
+|---|---|
+| نفس المدخلات ونفس النسخة | اكتشاف الشهر المنشور دون تكرار |
+| إعادة بناء إجبارية | ثبات الأعداد والمبالغ مع تشغيل نشر جديد |
+| فشل بعد COPY أو قبل اعتماد المعاملة | بقاء النسخة المنشورة السابقة سليمة |
+| فشل بعد اعتماد المعاملة | إعادة المحاولة تكتشف النسخة المكتملة |
+| ساعات طقس ناقصة أو مكررة | رفض النشر |
+| تشغيلان متزامنان | القفل وفحص النسخة المتوقعة يمنعان استبدالًا متعارضًا |
+| محاولة قديمة للاستبدال | رفض run_id المتوقع غير المطابق |
+| مصدر متأخر ثم يظهر | تسجيل waiting_source ثم نجاح النشر والمحاولة اللاحقة |
+| قاعدة وvolume مستقلان | نجاح اختبارات التعافي دون استهداف الإنتاج |
+
+يُمسك قفل الشهر قبل قراءة النسخة المنشورة ويظل موجودًا عبر مراحل النشر حتى إغلاق الاتصال. استبدال نسخة منشورة يتطلب `EXPECTED_PUBLISHED_RUN_ID`، وإعادة البناء الإجباري تستخدم `WAREHOUSE_FORCE_REBUILD=1`.
+
+[تفاصيل اختبارات التعافي](docs/RECOVERY.md)
+
+## نتائج قياس الأداء
+
+### PostgreSQL
+
+| الاستعلام | وسيط ثلاث قياسات بالمللي ثانية |
+|---|---:|
+| التجميع من حقيقة الرحلات | 3428.479 |
+| التجميع من الجدول التحليلي | 47.779 |
+
+حقق الجدول التحليلي تحسنًا بنحو **71.8 مرة** في هذه التجربة مع تطابق النتائج. قرأت خطة الحقائق قسم يناير فقط، واختير المسح المتوازي دون الفهرس.
+
+### Spark
+
+| تخطيط Parquet | وسيط الزمن بالمللي ثانية | الملفات | إجمالي الحجم بالبايت |
+|---|---:|---:|---:|
+| مسطح | 846.206 | 6 | 14,834,829 |
+| مقسم بالشهر | 827.069 | 3 | 27,354,015 |
+
+ظهر `PartitionFilters` في النسخة المقسمة، لكن تحسن الوسيط كان **2.3% فقط** مع تذبذب القياسات، مقابل زيادة في الحجم بنحو **84%**. اختلاف توزيع الصفوف وأحجام الملفات يؤثر أيضًا؛ لذلك لا تُعمم النتيجة باعتبارها تفوقًا ثابتًا للتقسيم.
+
+### منهجية وحدود القياس
+
+- الاستعلام نفسه يحسب الرحلات والمبالغ لشهر يناير والمناطق 1 و132 و138.
+- جولة إحماء ثم ثلاث جولات قياس بالتبادل.
+- بناء استعلام Spark جديد في كل جولة.
+- لم يُفرَّغ كاش نظام التشغيل.
+- تجربة Spark تستخدم ثلاثة أعمدة ولا تمثل قراءة كل أعمدة الرحلات.
+- حجم الجدول التحليلي للربع مع الفهارس: **83 MB**.
+- زمن إعادة بناء يناير: **19.505 ثانية**، داخل معاملة انتهت بـROLLBACK، دون زمن اعتماد المعاملة.
+- بيئة القياس: نواتان وذاكرة تقارب 7.76 GiB.
+
+[التقرير الكامل والخطط والأدلة](docs/evidence/benchmark.md)
+
+## الاختبارات والتكامل المستمر
+
+![نجاح GitHub Actions واختبار Airflow المعزول](docs/evidence/github-actions.webp)
+
+الصورة توثق نجاح التشغيل على النسخة `0c4fe4c` وقت التقاطها، ولا تمثل بالضرورة حالة آخر تعديل في المستودع.
+
+GitHub Actions يبني صورة المشروع ثم يفحص صياغة الملفات واختبارات الوحدة واستيراد مسارات Airflow، ويشغّل اختبار نشر محليًا عبر DAG معزول.
+
+### اختبار التشغيل الصغير
+
+مسار الاختبار يتكون من ثلاث مهام: تجهيز Parquet اصطناعي، تشغيل نفس loader المستخدم للنشر، ثم مطابقة قاعدة البيانات مع ملف نتائج متوقعة.
+
+| القيمة المتوقعة | النتيجة |
+|---|---:|
+| الرحلات | 2 |
+| ساعات الطقس | 744 |
+| المبلغ الموقّع | 20.00 |
+
+نجحت `EXPECTED_JSON=PASS` و`AIRFLOW_SMOKE=PASS` و`SMOKE=PASS` من نسخة Git نظيفة. لا يغطي هذا الاختبار تنزيل المصادر الخارجية أو سلسلة تحويل Spark كاملة؛ لهما أدلة تشغيل مستقلة على بيانات الربع.
+
+[سجل النسخة النظيفة](docs/evidence/clean-smoke.txt)
+
+## تشغيل المشروع داخل Codespaces
 
 ```bash
 bash scripts/bootstrap.sh
 bash scripts/migrate.sh
 ```
 
-Bootstrap generates local credentials when `.env` is absent. Forward ports 8080 (Airflow), 3000 (Metabase) and 8090 (map service). Configure the dashboard using the rebuild guide. Never commit `.env`.
+ينشئ bootstrap ملف إعدادات محليًا بقيم مولدة عند غياب `.env`. إعدادات Metabase ومحتوى اللوحة يُحفظان في قاعدة تطبيقه؛ لا يعيد bootstrap بناء اللوحة تلقائيًا، وتوجد خطواتها في دليل اللوحة.
 
-Full-quarter ingestion is separate from the synthetic CI fixture. For a new month, fetch taxi and weather inputs, retain the chosen weather hash, prepare trips, transform both inputs, run Silver checks, then load the warehouse. The supported data period is January–March 2024. See the [master plan](docs/MASTER_PLAN.md) and source configuration in `config/sources.yml`.
+| المنفذ | الخدمة |
+|---|---|
+| 8080 | واجهة Airflow |
+| 3000 | Metabase |
+| 8090 | خدمة ملفات الخريطة |
 
-After publication, the manual wrappers reuse the pinned weather hash:
-
-```bash
-bash scripts/run-zones.sh
-bash scripts/run-month.sh 2024-01
-bash scripts/run-audit.sh
-```
-
-A different build requires `EXPECTED_PUBLISHED_RUN_ID`; intentional rebuilding also uses `WAREHOUSE_FORCE_REBUILD=1`. Ordinary same-build retries return `ALREADY_PUBLISHED`.
-
-Recurring schedules are disabled by default. A real scheduler-created audit run was validated using a temporary one-time schedule, then the original schedule was restored. The historical data range must be considered before enabling recurring monthly runs.
-
-### Disk requirements
-
-Quarter facts, indexes, Docker images and WAL require more space than the compressed source files. The loader checks free space before staging. This Codespaces setup mounts `/tmp/nyctaxi-stage` as a PostgreSQL temporary tablespace on a separate disk. Bootstrap restores the directory structure if ephemeral storage was cleared. Keep permanent PostgreSQL data on its named volume; do not use `docker compose down -v` on the development stack.
-
-## Tests and CI
+### تشغيل الاختبارات المعزولة
 
 ```bash
 bash scripts/test.sh unit
@@ -111,19 +430,71 @@ bash scripts/bootstrap.sh --ci
 bash scripts/smoke.sh
 ```
 
-The smoke environment uses its own PostgreSQL volume and no published quarter data. A three-task Airflow DAG prepares synthetic Parquet, calls the actual monthly loader and verifies two trips, 744 weather hours and a $20.00 signed total against expected JSON. It does not test external downloads or the complete Spark transformation pipeline.
+بيئة smoke تستخدم مشروع Compose وقاعدة وvolume مستقلين. اختيار اسم مراجعة مستقل يتم عبر `SMOKE_PROJECT_NAME` على أن يبدأ بالبادئة `nyctaxi_smoke`.
 
-GitHub Actions builds the image, runs syntax and unit checks, imports production DAGs and runs the isolated smoke DAG. Clean-clone validation is recorded in [clean-smoke.txt](docs/evidence/clean-smoke.txt).
+### تشغيل المسارات بعد تجهيز ونشر البيانات
 
-Recovery checks cover same-build retries, force rebuild, rollback after COPY and before commit, missing/duplicate weather hours, failure after commit, stale replacement and concurrent writers. A delayed-source check verifies waiting status and successful retry after arrival. See [recovery documentation](docs/RECOVERY.md) and [scheduled audit evidence](docs/evidence/scheduled-audit.txt).
+```bash
+bash scripts/run-zones.sh
+bash scripts/run-month.sh 2024-01
+bash scripts/run-audit.sh
+```
 
-## Sources and documentation
+المشغل الشهري يعيد استخدام بصمة الطقس المسجلة للشهر المنشور؛ ليس أداة تحميل أولي لشهر جديد لم يُجهز مصدره بعد.
 
-- [NYC TLC trip records and zone reference](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)
-- [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api)
-- [Project plan](docs/MASTER_PLAN.md)
-- [Progress and acceptance evidence](docs/PROGRESS.md)
-- [KPI definitions](docs/dashboard/KPIS.md)
-- [Schema migrations](sql/migrations)
+### أول تحميل لشهر من الربع
 
-Weather and taxi datasets are observational and may change upstream. Preserve hashes and versions when comparing refreshes. Third-party data remains subject to its source terms.
+1. جلب بيانات الرحلات والطقس وحفظ بصمة الطقس المختارة.
+2. تجهيز صفوف الرحلات وتثبيت هويتها.
+3. تشغيل تحويل الرحلات والطقس.
+4. تشغيل فحوص Silver باستخدام نسخة الطقس المختارة.
+5. تحميل الشهر إلى المستودع ومطابقة النتائج.
+6. تشغيل مراجعة الشهور المنشورة.
+
+المراحل تستخدم الملفات داخل `src/ingest` و`src/transform` و`src/quality` و`src/warehouse`. أوامر التنفيذ التفصيلية وإثباتاتها موجودة في الخطة الرئيسية والتوثيق.
+
+## التخزين وإعادة تشغيل Codespaces
+
+حجم Parquet الخام ليس تقديرًا كافيًا لمساحة التشغيل؛ حقائق PostgreSQL وفهارسها وWAL والجداول المؤقتة وصور Docker تستهلك مساحة إضافية.
+
+نُقل تجهيز الرحلات المؤقت إلى `/tmp/nyctaxi-stage` على قرص منفصل، بينما تظل بيانات PostgreSQL الدائمة على volume خاص بها. سكربت bootstrap يعيد تجهيز بنية مجلد الـtablespace عند غيابها بعد إعادة التشغيل. احتفظ ببيانات PostgreSQL الدائمة وملفات المصادر، ولا تستخدم حذف volumes الإنتاج عند تنظيف بيئة اختبار.
+
+الدليل صغير الحجم يستخدم نفس صورة Airflow الموجودة عند التشغيل محليًا؛ GitHub Actions يبني الصورة على runner مستقل.
+
+## خريطة ملفات المستودع
+
+| المسار | المحتوى |
+|---|---|
+| `dags/` | مسارات Airflow الأساسية |
+| `src/ingest/` | جلب الرحلات والطقس ومرجع المناطق |
+| `src/transform/` | تجهيز البيانات وتحويلها وقواعد الوقت |
+| `src/quality/` | فحوص Silver |
+| `src/warehouse/` | الأبعاد والنشر الشهري |
+| `src/benchmark/` | تجربة تخطيط Parquet في Spark |
+| `sql/migrations/` | تعريفات الأبعاد والحقائق والتشغيل والجداول التحليلية |
+| `tests/` | اختبارات الوقت والتعافي وDAG الاختبار |
+| `scripts/` | التهيئة والتشغيل والاختبارات |
+| `docs/dashboard/` | استعلامات اللوحة والمؤشرات وإعادة البناء |
+| `docs/evidence/` | نتائج القياسات والمطابقات والصور |
+| `.github/workflows/` | إعداد التكامل المستمر |
+
+## المصادر والحدود
+
+- [بيانات TLC ومرجع مناطق التاكسي](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
+- [واجهة Open-Meteo التاريخية](https://open-meteo.com/en/docs/historical-weather-api).
+- بيانات الطقس تقدير واحد للمدينة من موقع Central Park، وليست قياسات مستقلة لكل منطقة.
+- الفترة المدعومة والمختبرة حاليًا هي الربع الأول من 2024.
+- المعالجة والمقارنات تحتفظ ببصمات وإصدارات المصادر؛ تحديث المصدر قد يغير الأرقام.
+- بيانات المصادر تخضع لشروط الجهات الأصلية.
+- صور لوحة المعلومات أدلة عرض، وليست نسخة احتياطية لقاعدة Metabase.
+
+## التوثيق المرتبط
+
+- [الخطة الرئيسية](docs/MASTER_PLAN.md).
+- [تقدّم المراحل وأدلة القبول](docs/PROGRESS.md).
+- [ERD كامل مع تفسير العلاقات](docs/ERD.md).
+- [تعريف المؤشرات](docs/dashboard/KPIS.md).
+- [إعادة بناء اللوحة](docs/dashboard/REBUILD.md).
+- [استعلامات الكروت](docs/dashboard/cards.sql).
+- [نتائج الأداء وحدود التجربة](docs/evidence/benchmark.md).
+- [اختبارات التعافي](docs/RECOVERY.md).
