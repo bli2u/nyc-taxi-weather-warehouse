@@ -1,0 +1,142 @@
+time="2026-12-12T12:45:51Z" level=warning msg="Found orphan containers (nyctaxi-mar-load) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container nyc-taxi-weather-warehouse-postgres-1 Running 
+ Container nyc-taxi-weather-warehouse-postgres-1 Waiting 
+ Container nyc-taxi-weather-warehouse-postgres-1 Healthy 
+ Container nyc-taxi-weather-warehouse-toolbox-run-b504edb1b53f Creating 
+ Container nyc-taxi-weather-warehouse-toolbox-run-b504edb1b53f Created 
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/12 12:45:56 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+[Stage 0:>                                                          (0 + 1) / 1]                                                                                SPARK_VERSION=3.5.6
+[Stage 3:>                                                          (0 + 2) / 6][Stage 3:=========>                                                 (1 + 2) / 6][Stage 3:===================>                                       (2 + 2) / 6][Stage 3:=============================>                             (3 + 2) / 6][Stage 3:=======================================>                   (4 + 2) / 6][Stage 3:=================================================>         (5 + 1) / 6][Stage 5:>                                                          (0 + 2) / 6][Stage 5:=========>                                                 (1 + 2) / 6][Stage 5:===================>                                       (2 + 2) / 6][Stage 5:=============================>                             (3 + 2) / 6][Stage 5:=======================================>                   (4 + 2) / 6][Stage 5:=================================================>         (5 + 1) / 6]                                                                                [Stage 6:>                                                          (0 + 2) / 6][Stage 6:===================>                                       (2 + 2) / 6][Stage 6:=============================>                             (3 + 2) / 6][Stage 6:=======================================>                   (4 + 2) / 6][Stage 8:>                                                          (0 + 2) / 6][Stage 8:=========>                                                 (1 + 2) / 6][Stage 8:=======================================>                   (4 + 2) / 6][Stage 8:=================================================>         (5 + 1) / 6]                                                                                PLAN=flat
+== Physical Plan ==
+AdaptiveSparkPlan (9)
++- Sort (8)
+   +- Exchange (7)
+      +- HashAggregate (6)
+         +- Exchange (5)
+            +- HashAggregate (4)
+               +- Project (3)
+                  +- Filter (2)
+                     +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [pickup_zone_key#171, total_amount#172, source_month#173]
+Batched: true
+Location: InMemoryFileIndex [file:/benchmark/flat]
+PushedFilters: [IsNotNull(source_month), EqualTo(source_month,2024-01), In(pickup_zone_key, [1,132,138])]
+ReadSchema: struct<pickup_zone_key:int,total_amount:decimal(14,2),source_month:string>
+
+(2) Filter
+Input [3]: [pickup_zone_key#171, total_amount#172, source_month#173]
+Condition : ((isnotnull(source_month#173) AND (source_month#173 = 2024-01)) AND pickup_zone_key#171 IN (1,132,138))
+
+(3) Project
+Output [2]: [pickup_zone_key#171, total_amount#172]
+Input [3]: [pickup_zone_key#171, total_amount#172, source_month#173]
+
+(4) HashAggregate
+Input [2]: [pickup_zone_key#171, total_amount#172]
+Keys [1]: [pickup_zone_key#171]
+Functions [2]: [partial_count(1), partial_sum(total_amount#172)]
+Aggregate Attributes [3]: [count#188L, sum#189, isEmpty#190]
+Results [4]: [pickup_zone_key#171, count#191L, sum#192, isEmpty#193]
+
+(5) Exchange
+Input [4]: [pickup_zone_key#171, count#191L, sum#192, isEmpty#193]
+Arguments: hashpartitioning(pickup_zone_key#171, 4), ENSURE_REQUIREMENTS, [plan_id=224]
+
+(6) HashAggregate
+Input [4]: [pickup_zone_key#171, count#191L, sum#192, isEmpty#193]
+Keys [1]: [pickup_zone_key#171]
+Functions [2]: [count(1), sum(total_amount#172)]
+Aggregate Attributes [2]: [count(1)#181L, sum(total_amount#172)#183]
+Results [3]: [pickup_zone_key#171, count(1)#181L AS trips#182L, sum(total_amount#172)#183 AS signed_total#184]
+
+(7) Exchange
+Input [3]: [pickup_zone_key#171, trips#182L, signed_total#184]
+Arguments: rangepartitioning(pickup_zone_key#171 ASC NULLS FIRST, 4), ENSURE_REQUIREMENTS, [plan_id=227]
+
+(8) Sort
+Input [3]: [pickup_zone_key#171, trips#182L, signed_total#184]
+Arguments: [pickup_zone_key#171 ASC NULLS FIRST], true, 0
+
+(9) AdaptiveSparkPlan
+Output [3]: [pickup_zone_key#171, trips#182L, signed_total#184]
+Arguments: isFinalPlan=false
+
+
+LAYOUT=flat TOTAL_FILES=6 TOTAL_BYTES=14834829
+PLAN=partitioned
+== Physical Plan ==
+AdaptiveSparkPlan (9)
++- Sort (8)
+   +- Exchange (7)
+      +- HashAggregate (6)
+         +- Exchange (5)
+            +- HashAggregate (4)
+               +- Project (3)
+                  +- Filter (2)
+                     +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [pickup_zone_key#194, total_amount#195, source_month#196]
+Batched: true
+Location: InMemoryFileIndex [file:/benchmark/partitioned]
+PartitionFilters: [isnotnull(source_month#196), (source_month#196 = 2024-01)]
+PushedFilters: [In(pickup_zone_key, [1,132,138])]
+ReadSchema: struct<pickup_zone_key:int,total_amount:decimal(14,2)>
+
+(2) Filter
+Input [3]: [pickup_zone_key#194, total_amount#195, source_month#196]
+Condition : pickup_zone_key#194 IN (1,132,138)
+
+(3) Project
+Output [2]: [pickup_zone_key#194, total_amount#195]
+Input [3]: [pickup_zone_key#194, total_amount#195, source_month#196]
+
+(4) HashAggregate
+Input [2]: [pickup_zone_key#194, total_amount#195]
+Keys [1]: [pickup_zone_key#194]
+Functions [2]: [partial_count(1), partial_sum(total_amount#195)]
+Aggregate Attributes [3]: [count#211L, sum#212, isEmpty#213]
+Results [4]: [pickup_zone_key#194, count#214L, sum#215, isEmpty#216]
+
+(5) Exchange
+Input [4]: [pickup_zone_key#194, count#214L, sum#215, isEmpty#216]
+Arguments: hashpartitioning(pickup_zone_key#194, 4), ENSURE_REQUIREMENTS, [plan_id=248]
+
+(6) HashAggregate
+Input [4]: [pickup_zone_key#194, count#214L, sum#215, isEmpty#216]
+Keys [1]: [pickup_zone_key#194]
+Functions [2]: [count(1), sum(total_amount#195)]
+Aggregate Attributes [2]: [count(1)#204L, sum(total_amount#195)#206]
+Results [3]: [pickup_zone_key#194, count(1)#204L AS trips#205L, sum(total_amount#195)#206 AS signed_total#207]
+
+(7) Exchange
+Input [3]: [pickup_zone_key#194, trips#205L, signed_total#207]
+Arguments: rangepartitioning(pickup_zone_key#194 ASC NULLS FIRST, 4), ENSURE_REQUIREMENTS, [plan_id=251]
+
+(8) Sort
+Input [3]: [pickup_zone_key#194, trips#205L, signed_total#207]
+Arguments: [pickup_zone_key#194 ASC NULLS FIRST], true, 0
+
+(9) AdaptiveSparkPlan
+Output [3]: [pickup_zone_key#194, trips#205L, signed_total#207]
+Arguments: isFinalPlan=false
+
+
+LAYOUT=partitioned TOTAL_FILES=3 TOTAL_BYTES=27354015
+[Stage 12:>                                                         (0 + 2) / 2]                                                                                ROUND=0 LAYOUT=flat MS=2036.985 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+ROUND=0 LAYOUT=partitioned MS=1197.714 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+[Stage 30:>                                                         (0 + 2) / 2]                                                                                ROUND=1 LAYOUT=flat MS=1147.856 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+ROUND=1 LAYOUT=partitioned MS=864.731 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+ROUND=2 LAYOUT=flat MS=846.206 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+ROUND=2 LAYOUT=partitioned MS=827.069 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+ROUND=3 LAYOUT=flat MS=751.039 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+ROUND=3 LAYOUT=partitioned MS=718.509 RESULT=[(1, 295, Decimal('30738.03')), (132, 145240, Decimal('11121928.53')), (138, 89530, Decimal('5820806.53'))]
+MEDIAN_LAYOUT=flat MS=846.206
+MEDIAN_LAYOUT=partitioned MS=827.069
+SPARK_BENCHMARK=PASS
