@@ -102,6 +102,17 @@ services:
       - ./docker/maps/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./.runtime/maps:/usr/share/nginx/html:ro
 
+  geo-toolbox:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.geo
+    image: nyc-taxi-geo:1
+    profiles: ["tools"]
+    volumes:
+      - ./src:/src:ro
+      - ./.runtime/lake:/lake
+      - ./.runtime/maps:/maps
+
   toolbox:
     <<: *airflow-common
     entrypoint: /bin/bash

@@ -1,0 +1,24 @@
+taxi:
+  provider: NYC Taxi and Limousine Commission
+  service: yellow
+  month_start: "2024-01"
+  month_end: "2024-03"
+  url_template: "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{month}.parquet"
+
+zones:
+  provider: NYC Taxi and Limousine Commission
+  lookup_url: "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+  boundaries_url: "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zones.zip"
+
+weather:
+  provider: Open-Meteo
+  archive_url: "https://archive-api.open-meteo.com/v1/archive"
+  model: era5
+  timezone: GMT
+  latitude: 40.7812
+  longitude: -73.9665
+  hourly:
+    - temperature_2m
+    - rain
+    - precipitation
+    - snowfall
