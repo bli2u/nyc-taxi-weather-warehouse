@@ -58,6 +58,9 @@ for attempt in $(seq 1 30); do
 done
 if [[ -z "$(docker compose exec -T postgres psql -U postgres -d postgres -Atc "SELECT 1 FROM pg_tablespace WHERE spcname='taxi_temp'")" ]]; then
   docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres -c "CREATE TABLESPACE taxi_temp OWNER warehouse_user LOCATION '/pg-temp';"
+else
+  # /tmp may have been cleared while the persistent PostgreSQL volume remained.
+  sudo install -d -o 999 -g 999 -m 700 /tmp/nyctaxi-stage/PG_16_202307071
 fi
 if [[ ! -f .runtime/geo-deps/shapefile.py ]]; then
   bash scripts/install-geo-deps.sh

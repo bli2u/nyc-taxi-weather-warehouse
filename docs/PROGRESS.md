@@ -24,7 +24,7 @@ Silver weather: 744 ساعة؛ 138 ممطرة و573 جافة، والباقي ot
 النتيجة: SILVER_CHECK=PASS.
 
 ## الخطوة التالية
-CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحميل يناير ومطابقة الأعداد والمبلغ.
+CP-08: استكمال اختبار المصدر المتأخر والعزل على PostgreSQL volume منفصل.
 
 <!-- CP_STATUS_START -->
 ## Checkpoint status
@@ -78,3 +78,7 @@ CP-04: بناء أبعاد وحقائق Galaxy Schema في PostgreSQL، وتحم
   weather gaps and duplicates, post-commit retry, stale replacement, and two concurrent writers.
 - Run `bash scripts/test.sh recovery` in Codespaces and record actual results before closing CP-08.
 - Delayed-source waiting status and recovery with a separate PostgreSQL volume remain to be tested.
+
+## CP-08 recovery results
+- Isolated loader fixture: RECOVERY=PASS.
+- Idempotent force rebuild, rollback, weather validation, post-commit retry, and concurrent writers: PASS.
