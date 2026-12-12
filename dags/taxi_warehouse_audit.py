@@ -1,9 +1,11 @@
-﻿from airflow.sdk import dag, task
+import os
+
+from airflow.sdk import dag, task
 
 
 @dag(
     dag_id="taxi_warehouse_audit",
-    schedule=None,
+    schedule="0 8 * * *" if os.environ.get("SCHEDULE_ENABLED") == "true" else None,
     catchup=False,
     tags=["taxi", "audit"],
 )

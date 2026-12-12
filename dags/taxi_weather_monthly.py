@@ -1,9 +1,11 @@
-﻿from airflow.sdk import dag, task
+import os
+
+from airflow.sdk import dag, task
 
 
 @dag(
     dag_id="taxi_weather_monthly",
-    schedule=None,
+    schedule="0 6 15 * *" if os.environ.get("SCHEDULE_ENABLED") == "true" else None,
     catchup=False,
     max_active_runs=1,
     tags=["taxi", "weather", "warehouse"],
@@ -15,6 +17,11 @@ def taxi_weather_monthly():
 
         context = get_current_context()
         month = (context["dag_run"].conf or {}).get("target_month")
+        if month is None and context["dag_run"].run_type == "scheduled":
+            boundary = context["data_interval_end"]
+            index = boundary.year * 12 + boundary.month - 1 - 3
+            year, month_index = divmod(index, 12)
+            month = f"{year:04d}-{month_index + 1:02d}"
         if month not in {"2024-01", "2024-02", "2024-03"}:
             raise ValueError("Pass target_month as 2024-01, 2024-02, or 2024-03")
         print(f"TARGET_MONTH={month} RUN_ID={context['run_id']}")
