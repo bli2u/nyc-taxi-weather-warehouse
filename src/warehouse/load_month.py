@@ -225,6 +225,9 @@ def load(month):
                     cursor.execute(
                         "SELECT mart.refresh_month(%s)", (month_date,)
                     )
+                    cursor.execute(
+                        "SELECT mart.refresh_trip_measures(%s)", (month_date,)
+                    )
                     inputs = [
                         (
                             "taxi_yellow", taxi_raw["sha256"], month_date,
