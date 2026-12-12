@@ -122,7 +122,7 @@ def taxi_weather_monthly():
     prepared = run_job.override(task_id="prepare_trips")(
         "transform/prepare_trips.py", month
     )
-    silver_trips = run_job.override(task_id="transform_trips")(
+    silver_trips = run_job.override(task_id="transform_trips", pool="spark_local")(
         "transform/trips.py", month
     )
     silver_weather = run_job.override(task_id="transform_weather")(
