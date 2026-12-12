@@ -36,3 +36,12 @@ jobs:
             -v "$PWD/dags:/opt/airflow/dags:ro" \
             -v "$PWD/tests:/opt/airflow/project-tests:ro" \
             nyctaxi-ci /opt/airflow/project-tests/check_dag_imports.py
+
+      - name: Isolated Airflow smoke
+        env:
+          NYCTAXI_AIRFLOW_IMAGE: nyctaxi-ci
+        run: bash scripts/smoke.sh
+
+      - name: Stop smoke environment
+        if: always()
+        run: docker compose -p nyctaxi_smoke -f compose.smoke.yaml stop

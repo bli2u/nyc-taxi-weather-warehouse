@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: warehouse_user
+      POSTGRES_PASSWORD: fixture_only_password
+      POSTGRES_DB: warehouse_recovery
+    volumes:
+      - smoke_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U warehouse_user -d warehouse_recovery']
+      interval: 2s
+      timeout: 5s
+      retries: 40
+  runner:
+    image: ${NYCTAXI_AIRFLOW_IMAGE:-nyc-taxi-airflow:3.1.5}
+    environment:
+      AIRFLOW_HOME: /tmp/smoke-airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/smoke-dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////tmp/smoke-airflow/airflow.db
+      WAREHOUSE_DB_PASSWORD: fixture_only_password
+      WAREHOUSE_DB_NAME: warehouse_recovery
+      WAREHOUSE_LAKE: /recovery/alpha
+      WEATHER_SOURCE_SHA256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      PYTHONPYCACHEPREFIX: /tmp/pycache
+    volumes:
+      - ./src:/opt/airflow/src:ro
+      - ./tests:/opt/airflow/tests:ro
+      - ./tests/smoke_dags:/opt/airflow/smoke-dags:ro
+    tmpfs:
+      - /recovery:mode=1777
+    entrypoint: /bin/bash
+volumes:
+  smoke_data:
