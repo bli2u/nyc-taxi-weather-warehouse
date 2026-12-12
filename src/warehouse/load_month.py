@@ -72,9 +72,6 @@ def stage_trips(cursor, folder, month):
 
 
 def load(month):
-    free = shutil.disk_usage(LAKE).free
-    if free < 3 * 1024**3:
-        raise RuntimeError(f"Need at least 3 GiB free, have {free} bytes")
     month_date = date.fromisoformat(month + "-01")
     folder, trip_manifest = silver_input(month)
     weather_files = list(
@@ -119,6 +116,9 @@ def load(month):
                 ):
                     print(f"ALREADY_PUBLISHED={month}")
                     return
+                free = shutil.disk_usage(LAKE).free
+                if free < 3 * 1024**3:
+                    raise RuntimeError(f"Need at least 3 GiB free, have {free} bytes")
                 cursor.execute(
                     "INSERT INTO ops.pipeline_run "
                     "(run_id, source_month, build_id, status, raw_rows, "
