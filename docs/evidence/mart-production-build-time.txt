@@ -1,0 +1,13 @@
+Timing is on.
+BEGIN
+SET
+SET
+Time: 0.234 ms
+ refresh_month 
+---------------
+ 
+(1 row)
+
+Time: 19504.523 ms (00:19.505)
+ROLLBACK
+Time: 0.191 ms
