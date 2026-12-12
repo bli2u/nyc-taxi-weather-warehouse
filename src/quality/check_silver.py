@@ -94,8 +94,29 @@ def check(month):
         raise ValueError("Expected one Silver build for selected weather hash")
     weather = pq.read_table(weather_files[0]).to_pylist()
     hours = [row["hour_start_utc"] for row in weather]
-    if len(hours) != 744 or len(set(hours)) != 744:
-        raise ValueError("January must have 744 unique UTC hours")
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    year, number = map(int, month.split("-"))
+    next_year = year + (number == 12)
+    next_number = number % 12 + 1
+    ny = ZoneInfo("America/New_York")
+    start = datetime(year, number, 1, tzinfo=ny).astimezone(timezone.utc)
+    end = datetime(next_year, next_number, 1, tzinfo=ny).astimezone(
+        timezone.utc
+    )
+    expected_hours = int((end - start).total_seconds() // 3600)
+    if (
+        len(hours) != expected_hours
+        or len(set(hours)) != expected_hours
+        or set(hours) != {
+            start + timedelta(hours=index)
+            for index in range(expected_hours)
+        }
+    ):
+        raise ValueError(
+            f"Expected {expected_hours} unique UTC weather hours for {month}"
+        )
     if any(
         row["rain_observed_at_utc"] != row["hour_start_utc"] + timedelta(hours=1)
         or row["temperature_observed_at_utc"] != row["hour_start_utc"]
